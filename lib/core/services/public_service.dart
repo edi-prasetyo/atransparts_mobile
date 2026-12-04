@@ -1,6 +1,5 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import '../widgets/error_display_widget.dart';
 import 'api_service.dart';
 

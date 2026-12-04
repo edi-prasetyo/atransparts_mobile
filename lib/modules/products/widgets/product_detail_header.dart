@@ -25,17 +25,25 @@ class ProductDetailHeader extends StatelessWidget {
             borderRadius: BorderRadius.circular(16),
           ),
           clipBehavior: Clip.antiAlias,
-          child: Image.network(
-            product.imageUrl,
-            fit: BoxFit.cover,
-            errorBuilder: (context, error, stackTrace) => Center(
-              child: Icon(
-                Icons.construction_rounded,
-                size: 64,
-                color: AppColors.primary.withValues(alpha: 0.65),
-              ),
-            ),
-          ),
+          child: product.imageUrl.isEmpty
+              ? Center(
+                  child: Icon(
+                    Icons.construction_rounded,
+                    size: 64,
+                    color: AppColors.primary.withValues(alpha: 0.65),
+                  ),
+                )
+              : Image.network(
+                  product.imageUrl,
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) => Center(
+                    child: Icon(
+                      Icons.construction_rounded,
+                      size: 64,
+                      color: AppColors.primary.withValues(alpha: 0.65),
+                    ),
+                  ),
+                ),
         ),
         const SizedBox(height: 12),
         Row(
@@ -83,31 +91,35 @@ class ProductDetailHeader extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        Row(
-          children: [
-            const Icon(
-              Icons.star_rounded,
-              size: 18,
-              color: AppColors.warning,
-            ),
-            const SizedBox(width: 4),
-            Text(
-              '${product.rating}',
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-                color: isDark ? Colors.white : AppColors.ink,
-              ),
-            ),
-            Text(
-              '  •  ${product.sold} terjual',
-              style: TextStyle(
-                fontSize: 13,
-                color: isDark ? AppColors.muted : Colors.grey,
-              ),
-            ),
-          ],
-        ),
+        if (product.rating > 0 || product.sold > 0)
+          Row(
+            children: [
+              if (product.rating > 0) ...[
+                const Icon(
+                  Icons.star_rounded,
+                  size: 18,
+                  color: AppColors.warning,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  '${product.rating}',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: isDark ? Colors.white : AppColors.ink,
+                  ),
+                ),
+              ],
+              if (product.sold > 0)
+                Text(
+                  '${product.rating > 0 ? '  •  ' : ''}${product.sold} terjual',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: isDark ? AppColors.muted : Colors.grey,
+                  ),
+                ),
+            ],
+          ),
       ],
     );
   }

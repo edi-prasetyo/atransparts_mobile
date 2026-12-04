@@ -47,17 +47,28 @@ class ProductCardWidget extends StatelessWidget {
                     color: isDark
                         ? Colors.grey.withValues(alpha: 0.08)
                         : const Color(0xFFF4F6F8),
-                    child: Image.network(
-                      product.imageUrl,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) => Center(
-                        child: Icon(
-                          Icons.construction_rounded,
-                          size: 48,
-                          color: AppColors.primary.withValues(alpha: 0.65),
-                        ),
-                      ),
-                    ),
+                    child: product.imageUrl.isEmpty
+                        ? Center(
+                            child: Icon(
+                              Icons.construction_rounded,
+                              size: 48,
+                              color: AppColors.primary.withValues(alpha: 0.65),
+                            ),
+                          )
+                        : Image.network(
+                            product.imageUrl,
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) =>
+                                Center(
+                                  child: Icon(
+                                    Icons.construction_rounded,
+                                    size: 48,
+                                    color: AppColors.primary.withValues(
+                                      alpha: 0.65,
+                                    ),
+                                  ),
+                                ),
+                          ),
                   ),
                   Positioned(
                     top: 8,
@@ -101,30 +112,34 @@ class ProductCardWidget extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 5),
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.star_rounded,
-                        size: 14,
-                        color: AppColors.warning,
-                      ),
-                      const SizedBox(width: 2),
-                      Text(
-                        '${product.rating}',
-                        style: TextStyle(
-                          fontSize: 10,
-                          color: isDark ? AppColors.muted : Colors.grey,
-                        ),
-                      ),
-                      Text(
-                        '  •  ${product.sold} terjual',
-                        style: TextStyle(
-                          fontSize: 10,
-                          color: isDark ? AppColors.muted : Colors.grey,
-                        ),
-                      ),
-                    ],
-                  ),
+                  if (product.rating > 0 || product.sold > 0)
+                    Row(
+                      children: [
+                        if (product.rating > 0) ...[
+                          const Icon(
+                            Icons.star_rounded,
+                            size: 14,
+                            color: AppColors.warning,
+                          ),
+                          const SizedBox(width: 2),
+                          Text(
+                            '${product.rating}',
+                            style: TextStyle(
+                              fontSize: 10,
+                              color: isDark ? AppColors.muted : Colors.grey,
+                            ),
+                          ),
+                        ],
+                        if (product.sold > 0)
+                          Text(
+                            '${product.rating > 0 ? '  •  ' : ''}${product.sold} terjual',
+                            style: TextStyle(
+                              fontSize: 10,
+                              color: isDark ? AppColors.muted : Colors.grey,
+                            ),
+                          ),
+                      ],
+                    ),
                   const SizedBox(height: 7),
                   if (product.oldPrice != null)
                     Text(

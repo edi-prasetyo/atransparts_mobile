@@ -267,12 +267,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   ],
                 ),
                 const SizedBox(height: 8),
-                CustomButton(
-                  text: 'Lewati & Lihat Profil',
-                  variant: CustomButtonVariant.outline,
-                  prefixIcon: Icons.skip_next_rounded,
-                  onPressed: () => context.go(AppRoutes.profile),
-                ),
               ],
             ),
           ),

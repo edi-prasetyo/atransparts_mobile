@@ -50,17 +50,25 @@ class CartItemWidget extends StatelessWidget {
               color: isDark
                   ? Colors.grey.withValues(alpha: 0.08)
                   : const Color(0xFFF4F6F8),
-              child: Image.network(
-                item.product.imageUrl,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) => Center(
-                  child: Icon(
-                    Icons.construction_rounded,
-                    size: 28,
-                    color: AppColors.primary.withValues(alpha: 0.65),
-                  ),
-                ),
-              ),
+              child: item.product.imageUrl.isEmpty
+                  ? Center(
+                      child: Icon(
+                        Icons.construction_rounded,
+                        size: 28,
+                        color: AppColors.primary.withValues(alpha: 0.65),
+                      ),
+                    )
+                  : Image.network(
+                      item.product.imageUrl,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) => Center(
+                        child: Icon(
+                          Icons.construction_rounded,
+                          size: 28,
+                          color: AppColors.primary.withValues(alpha: 0.65),
+                        ),
+                      ),
+                    ),
             ),
           ),
           const SizedBox(width: 10),
@@ -99,8 +107,10 @@ class CartItemWidget extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.warning,
                     borderRadius: BorderRadius.circular(5),
@@ -191,11 +201,7 @@ class CartItemWidget extends StatelessWidget {
               : AppColors.background,
           borderRadius: BorderRadius.circular(6),
         ),
-        child: Icon(
-          icon,
-          size: 16,
-          color: AppColors.primary,
-        ),
+        child: Icon(icon, size: 16, color: AppColors.primary),
       ),
     );
   }

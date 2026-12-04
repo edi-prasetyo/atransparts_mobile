@@ -169,11 +169,15 @@ class _MainNavigationState extends ConsumerState<MainNavigation>
 
               final apnsToken = await service.getApnsToken();
 
-              debugPrint('APNS TOKEN: $apnsToken');
+              debugPrint(
+                'APNs token available: ${apnsToken != null && apnsToken.isNotEmpty}',
+              );
 
               final fcmToken = await service.getFcmToken();
 
-              debugPrint('FCM TOKEN: $fcmToken');
+              debugPrint(
+                'FCM token available: ${fcmToken != null && fcmToken.isNotEmpty}',
+              );
 
               if (NotificationService.isAuthorized(settings)) {
                 await secureStorage.saveNotificationPermissionGranted();

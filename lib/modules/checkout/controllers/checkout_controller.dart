@@ -9,13 +9,13 @@ final checkoutProvider = Provider<CheckoutState>((ref) {
 });
 
 final checkoutItemsProvider = Provider<List<CheckoutItem>>((ref) {
-  final cartItems = ref.watch(cartProvider);
+  final cartItems = ref.watch(cartProvider).items;
   return cartItems.map((item) => _cartItemToCheckoutItem(item)).toList();
 });
 
 final checkoutSummaryProvider = Provider<CheckoutSummary>((ref) {
-  final cartItems = ref.watch(cartProvider);
-  final subtotal = cartItems.fold(0, (sum, item) => sum + item.subtotal);
+  final cartState = ref.watch(cartProvider);
+  final subtotal = cartState.totalPrice;
   final shippingCost = 20000;
   final discount = 0;
   final total = subtotal + shippingCost - discount;
@@ -48,15 +48,9 @@ class CheckoutState {
   final bool isLoading;
   final String? error;
 
-  CheckoutState({
-    this.isLoading = false,
-    this.error,
-  });
+  CheckoutState({this.isLoading = false, this.error});
 
-  CheckoutState copyWith({
-    bool? isLoading,
-    String? error,
-  }) {
+  CheckoutState copyWith({bool? isLoading, String? error}) {
     return CheckoutState(
       isLoading: isLoading ?? this.isLoading,
       error: error ?? this.error,

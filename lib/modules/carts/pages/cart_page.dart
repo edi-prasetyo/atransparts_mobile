@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../routes/app_router.dart';
-import '../../carts/models/cart_model.dart';
 import '../controllers/cart_controller.dart';
 import '../widgets/cart_bottom_bar.dart';
 import '../widgets/cart_empty_widget.dart';
@@ -22,22 +21,36 @@ class CartPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cartItems = ref.watch<List<CartItem>>(cartProvider);
+    final cartState = ref.watch(cartProvider);
     final cartNotifier = ref.read(cartProvider.notifier);
+    ref.listen<CartState>(cartProvider, (previous, next) {
+      if (next.error != null && next.error != previous?.error) {
+        _showMessage(context, next.error.toString());
+      }
+    });
+    final cartItems = cartState.items;
 
     return Scaffold(
       backgroundColor: isDark ? AppColors.dark : AppColors.background,
       appBar: AppBar(
         leading: IconButton(
-          onPressed: () => context.pop(),
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go(AppRoutes.home);
+            }
+          },
           icon: const Icon(Icons.arrow_back_ios_rounded, size: 20),
         ),
         title: Text(
-          'Keranjang${cartItems.isNotEmpty ? ' (${cartItems.length})' : ''}',
+          'Keranjang${cartState.totalItems > 0 ? ' (${cartState.totalItems})' : ''}',
           style: const TextStyle(fontWeight: FontWeight.w700),
         ),
       ),
-      body: cartItems.isEmpty
+      body: cartState.isLoading && cartItems.isEmpty
+          ? const Center(child: CircularProgressIndicator())
+          : cartItems.isEmpty
           ? CartEmptyWidget(
               onStartShopping: () => context.go(AppRoutes.products),
             )
@@ -51,24 +64,24 @@ class CartPage extends ConsumerWidget {
                       final item = cartItems[index];
                       return CartItemWidget(
                         item: item,
-                        onIncrement: () =>
-                            cartNotifier.increment(item.product.id),
-                        onDecrement: () =>
-                            cartNotifier.decrement(item.product.id),
-                        onRemove: () {
-                          cartNotifier.removeItem(item.product.id);
-                          _showMessage(
-                            context,
-                            '${item.product.name} dihapus dari keranjang',
-                          );
+                        onIncrement: () => cartNotifier.increment(item.key),
+                        onDecrement: () => cartNotifier.decrement(item.key),
+                        onRemove: () async {
+                          if (await cartNotifier.removeItem(item.key)) {
+                            if (!context.mounted) return;
+                            _showMessage(
+                              context,
+                              '${item.product.name} dihapus dari keranjang',
+                            );
+                          }
                         },
                       );
                     },
                   ),
                 ),
                 CartBottomBar(
-                  totalItems: cartNotifier.totalItems,
-                  totalPrice: cartNotifier.totalPrice,
+                  totalItems: cartState.totalItems,
+                  totalPrice: cartState.totalPrice,
                   onCheckout: () {
                     context.push(AppRoutes.checkout);
                   },

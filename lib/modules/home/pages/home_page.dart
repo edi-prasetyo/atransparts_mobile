@@ -5,12 +5,12 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../routes/app_router.dart';
 import '../../carts/controllers/cart_controller.dart';
+import '../../categories/controllers/category_controller.dart';
+import '../../categories/models/category_model.dart';
 import '../../products/controllers/product_controller.dart';
-import '../../products/pages/detail_product.dart';
+import '../../products/widgets/product_card_widget.dart';
 import '../controllers/home_controller.dart';
-import '../models/home_model.dart';
 import '../widgets/home_category_list.dart';
-import '../widgets/home_product_card.dart';
 import '../widgets/home_promo_card.dart';
 import '../widgets/home_section_header.dart';
 
@@ -27,6 +27,8 @@ class HomePage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final controller = ref.watch(homeControllerProvider);
+    final categoriesAsync = ref.watch(homeCategoriesProvider);
+    final productsAsync = ref.watch(latestProductsProvider);
 
     return Scaffold(
       backgroundColor: isDark ? AppColors.dark : AppColors.background,
@@ -121,17 +123,39 @@ class HomePage extends ConsumerWidget {
                     const SizedBox(height: 20),
                     HomeSectionHeader(
                       title: 'Kategori',
-                      onSeeAll: () => _showMessage(context, 'Semua kategori'),
+                      onSeeAll: () => context.push(AppRoutes.categories),
                     ),
                     const SizedBox(height: 10),
-                    HomeCategoryList(
-                      categories: controller.categories,
-                      onTap: (category) =>
-                          _showMessage(context, 'Kategori ${category.name}'),
+                    categoriesAsync.when(
+                      loading: () => const SizedBox(
+                        height: 92,
+                        child: Center(child: CircularProgressIndicator()),
+                      ),
+                      error: (error, stackTrace) => SizedBox(
+                        height: 92,
+                        child: Center(
+                          child: TextButton.icon(
+                            onPressed: () =>
+                                ref.invalidate(homeCategoriesProvider),
+                            icon: const Icon(Icons.refresh_rounded),
+                            label: const Text(
+                              'Kategori gagal dimuat. Coba lagi',
+                            ),
+                          ),
+                        ),
+                      ),
+                      data: (categories) {
+                        return HomeCategoryList(
+                          categories: categories,
+                          onTap: (SparepartCategory category) =>
+                              context.push(AppRoutes.categories),
+                          onSeeAll: () => context.push(AppRoutes.categories),
+                        );
+                      },
                     ),
                     const SizedBox(height: 12),
                     HomeSectionHeader(
-                      title: 'Produk Populer',
+                      title: 'Produk',
                       onSeeAll: () => context.push(AppRoutes.products),
                     ),
                     const SizedBox(height: 8),
@@ -141,112 +165,59 @@ class HomePage extends ConsumerWidget {
             ),
             SliverPadding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              sliver: SliverGrid(
-                delegate: SliverChildBuilderDelegate((context, index) {
-                  final product = controller.popularProducts[index];
-                  return HomeProductCard(
-                    product: product,
-                    onTap: () {
-                      final productModel = ref
-                          .read(productListProvider)
-                          .firstWhere(
-                            (p) => p.name == product.name,
-                            orElse: () => ref.read(productListProvider).first,
-                          );
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => ProductDetailPage(
-                            productId: productModel.id,
-                          ),
+              sliver: productsAsync.when(
+                loading: () => const SliverToBoxAdapter(
+                  child: SizedBox(
+                    height: 180,
+                    child: Center(child: CircularProgressIndicator()),
+                  ),
+                ),
+                error: (error, stackTrace) => SliverToBoxAdapter(
+                  child: Center(
+                    child: TextButton.icon(
+                      onPressed: () => ref.invalidate(latestProductsProvider),
+                      icon: const Icon(Icons.refresh_rounded),
+                      label: const Text('Produk gagal dimuat. Coba lagi'),
+                    ),
+                  ),
+                ),
+                data: (products) => products.isEmpty
+                    ? const SliverToBoxAdapter(
+                        child: Padding(
+                          padding: EdgeInsets.all(24),
+                          child: Center(child: Text('Belum ada produk')),
                         ),
-                      );
-                    },
-                    onAddToCart: () {
-                      final productModel = ref
-                          .read(productListProvider)
-                          .firstWhere(
-                            (p) => p.name == product.name,
-                            orElse: () => ref.read(productListProvider).first,
+                      )
+                    : SliverGrid(
+                        delegate: SliverChildBuilderDelegate((context, index) {
+                          final product = products[index];
+                          return ProductCardWidget(
+                            product: product,
+                            onTap: () {
+                              context.push('/products/detail/${product.id}');
+                            },
+                            onAddToCart: () async {
+                              final added = await ref
+                                  .read(cartProvider.notifier)
+                                  .addItem(product);
+                              if (!context.mounted) return;
+                              _showMessage(
+                                context,
+                                added
+                                    ? '${product.name} ditambahkan ke keranjang'
+                                    : ref.read(cartProvider).error.toString(),
+                              );
+                            },
                           );
-                      ref.read(cartProvider.notifier).addItem(productModel);
-                      _showMessage(
-                        context,
-                        '${product.name} ditambahkan ke keranjang',
-                      );
-                    },
-                  );
-                }, childCount: controller.popularProducts.length),
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  mainAxisSpacing: 12,
-                  crossAxisSpacing: 12,
-                  childAspectRatio: 0.68,
-                ),
-              ),
-            ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 22, 16, 30),
-                child: Column(
-                  children: [
-                    HomeSectionHeader(
-                      title: 'Rekomendasi untuk Anda',
-                      onSeeAll: () => context.push(AppRoutes.products),
-                    ),
-                    const SizedBox(height: 8),
-                    GridView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: controller.recommendedProducts.length,
-                      gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 2,
-                            mainAxisSpacing: 12,
-                            crossAxisSpacing: 12,
-                            childAspectRatio: 0.68,
-                          ),
-                      itemBuilder: (context, index) {
-                        final HomeProduct product =
-                            controller.recommendedProducts[index];
-                        return HomeProductCard(
-                          product: product,
-                          onTap: () {
-                            final productModel = ref
-                                .read(productListProvider)
-                                .firstWhere(
-                                  (p) => p.name == product.name,
-                                  orElse: () =>
-                                      ref.read(productListProvider).first,
-                                );
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => ProductDetailPage(
-                                  productId: productModel.id,
-                                ),
-                              ),
-                            );
-                          },
-                          onAddToCart: () {
-                            final productModel = ref
-                                .read(productListProvider)
-                                .firstWhere(
-                                  (p) => p.name == product.name,
-                                  orElse: () =>
-                                      ref.read(productListProvider).first,
-                                );
-                            ref.read(cartProvider.notifier).addItem(productModel);
-                            _showMessage(
-                              context,
-                              '${product.name} ditambahkan ke keranjang',
-                            );
-                          },
-                        );
-                      },
-                    ),
-                  ],
-                ),
+                        }, childCount: products.length),
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 2,
+                              mainAxisSpacing: 12,
+                              crossAxisSpacing: 12,
+                              childAspectRatio: 0.68,
+                            ),
+                      ),
               ),
             ),
           ],

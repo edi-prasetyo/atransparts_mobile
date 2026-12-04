@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../carts/controllers/cart_controller.dart';
 import '../controllers/product_controller.dart';
+import '../models/product_model.dart';
 import '../widgets/product_card_widget.dart';
 import '../widgets/product_filter_bar.dart';
 
@@ -36,7 +37,8 @@ class _ProductPageState extends ConsumerState<ProductPage> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final allProducts = ref.watch(productListProvider);
+    final productsAsync = ref.watch(productListProvider);
+    final allProducts = productsAsync.asData?.value ?? <ProductModel>[];
 
     final filteredProducts = allProducts.where((product) {
       final matchesSearch =
@@ -78,9 +80,7 @@ class _ProductPageState extends ConsumerState<ProductPage> {
                       color: AppColors.muted,
                     ),
                     filled: true,
-                    fillColor: isDark
-                        ? AppColors.cardDark
-                        : AppColors.surface,
+                    fillColor: isDark ? AppColors.cardDark : AppColors.surface,
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 12,
                       vertical: 12,
@@ -108,7 +108,7 @@ class _ProductPageState extends ConsumerState<ProductPage> {
                   selectedCategory: _selectedCategory,
                   selectedBrand: _selectedBrand,
                   onFilterTap: () {
-                    _showFilterModal();
+                    _showFilterModal(allProducts);
                   },
                 ),
               ],
@@ -141,10 +141,7 @@ class _ProductPageState extends ConsumerState<ProductPage> {
                   ),
                   label: const Text(
                     'Reset',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: AppColors.muted,
-                    ),
+                    style: TextStyle(fontSize: 12, color: AppColors.muted),
                   ),
                 ),
               ],
@@ -152,66 +149,84 @@ class _ProductPageState extends ConsumerState<ProductPage> {
           ),
           const SizedBox(height: 8),
           Expanded(
-            child: filteredProducts.isEmpty
-                ? Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.search_off_rounded,
-                          size: 48,
-                          color: AppColors.muted,
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Produk tidak ditemukan',
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: isDark
-                                ? AppColors.muted
-                                : Colors.grey[600],
-                          ),
-                        ),
-                      ],
+            child: productsAsync.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (error, stackTrace) => Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text('Produk gagal dimuat.'),
+                    TextButton.icon(
+                      onPressed: () => ref.invalidate(productListProvider),
+                      icon: const Icon(Icons.refresh_rounded),
+                      label: const Text('Coba lagi'),
                     ),
-                  )
-                : GridView.builder(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                    itemCount: filteredProducts.length,
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                          mainAxisSpacing: 12,
-                          crossAxisSpacing: 12,
-                          childAspectRatio: 0.68,
-                        ),
-                    itemBuilder: (context, index) {
-                      final product = filteredProducts[index];
-                      return ProductCardWidget(
-                        product: product,
-                        onTap: () {
-                          context.push(
-                            '/products/detail/${product.id}',
-                          );
-                        },
-                        onAddToCart: () {
-                          ref.read(cartProvider.notifier).addItem(product);
-                          _showMessage(
-                            '${product.name} ditambahkan ke keranjang',
-                          );
-                        },
-                      );
-                    },
-                  ),
+                  ],
+                ),
+              ),
+              data: (_) => filteredProducts.isEmpty
+                  ? Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.search_off_rounded,
+                            size: 48,
+                            color: AppColors.muted,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Produk tidak ditemukan',
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: isDark
+                                  ? AppColors.muted
+                                  : Colors.grey[600],
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  : GridView.builder(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                      itemCount: filteredProducts.length,
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 2,
+                            mainAxisSpacing: 12,
+                            crossAxisSpacing: 12,
+                            childAspectRatio: 0.68,
+                          ),
+                      itemBuilder: (context, index) {
+                        final product = filteredProducts[index];
+                        return ProductCardWidget(
+                          product: product,
+                          onTap: () {
+                            context.push('/products/detail/${product.id}');
+                          },
+                          onAddToCart: () async {
+                            final added = await ref
+                                .read(cartProvider.notifier)
+                                .addItem(product);
+                            _showMessage(
+                              added
+                                  ? '${product.name} ditambahkan ke keranjang'
+                                  : ref.read(cartProvider).error.toString(),
+                            );
+                          },
+                        );
+                      },
+                    ),
+            ),
           ),
         ],
       ),
     );
   }
 
-  void _showFilterModal() {
-    final categories = ref.read(productListProvider).map((p) => p.category).toSet().toList();
-    final brands = ref.read(productListProvider).map((p) => p.brand).toSet().toList();
+  void _showFilterModal(List<ProductModel> products) {
+    final categories = products.map((p) => p.category).toSet().toList();
+    final brands = products.map((p) => p.brand).toSet().toList();
 
     showModalBottomSheet(
       context: context,
@@ -228,18 +243,12 @@ class _ProductPageState extends ConsumerState<ProductPage> {
               children: [
                 const Text(
                   'Filter Produk',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 16),
                 const Text(
                   'Kategori',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 8),
                 Wrap(
@@ -263,10 +272,7 @@ class _ProductPageState extends ConsumerState<ProductPage> {
                 const SizedBox(height: 16),
                 const Text(
                   'Brand',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 8),
                 Wrap(

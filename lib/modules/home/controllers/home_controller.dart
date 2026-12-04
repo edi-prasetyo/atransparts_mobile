@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_colors.dart';
@@ -9,39 +8,6 @@ final homeControllerProvider = Provider<HomeController>((ref) {
 });
 
 class HomeController {
-  final List<HomeCategory> categories = const [
-    HomeCategory(
-      name: 'Mesin',
-      icon: Icons.settings_suggest_outlined,
-      color: Color(0xFFE8F4EE),
-    ),
-    HomeCategory(
-      name: 'Rem',
-      icon: Icons.tire_repair_outlined,
-      color: Color(0xFFFFECE8),
-    ),
-    HomeCategory(
-      name: 'Oli',
-      icon: Icons.opacity_outlined,
-      color: Color(0xFFFFF3D9),
-    ),
-    HomeCategory(
-      name: 'Aki',
-      icon: Icons.battery_charging_full_outlined,
-      color: Color(0xFFE7F0FF),
-    ),
-    HomeCategory(
-      name: 'Ban',
-      icon: Icons.directions_car_filled_outlined,
-      color: Color(0xFFF0EAFE),
-    ),
-    HomeCategory(
-      name: 'Lampu',
-      icon: Icons.light_mode_outlined,
-      color: Color(0xFFFFF0CC),
-    ),
-  ];
-
   final List<HomePromotion> promotions = const [
     HomePromotion(
       title: 'Gratis Ongkir',

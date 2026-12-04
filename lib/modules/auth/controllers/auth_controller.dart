@@ -13,6 +13,7 @@ import '../models/auth_model.dart';
 import '../../../core/providers/auth_provider.dart';
 import '../../profile/controllers/profile_controller.dart';
 import 'dart:io';
+import '../../carts/repositories/cart_repository.dart';
 
 final authControllerProvider =
     AsyncNotifierProvider<AuthController, AuthResponse?>(() {
@@ -112,10 +113,22 @@ class AuthController extends AsyncNotifier<AuthResponse?> {
           await storage.clearPendingOtpContact();
         }
 
-        ref
-            .read(authProvider.notifier)
-            .login(authData.accessToken, isVerified: authData.isVerified);
+        Object? mergeError;
+        try {
+          await ref.read(cartRepositoryProvider).mergeGuestCart();
+        } on Object catch (error) {
+          mergeError = CartMergeException(
+            'Login berhasil, tetapi keranjang lokal gagal digabungkan: $error',
+          );
+        }
 
+        if (await storage.getToken() != null) {
+          ref
+              .read(authProvider.notifier)
+              .login(authData.accessToken, isVerified: authData.isVerified);
+        }
+
+        if (mergeError != null) throw mergeError;
         return authData;
       } on DioException catch (e) {
         // print('LOGIN ERROR status: ${e.response?.statusCode}');
@@ -147,44 +160,42 @@ class AuthController extends AsyncNotifier<AuthResponse?> {
   /// Ambil FCM token (sama seperti pada /login), agar bisa dikirim ke backend
   // pada register maupun login.
   Future<String?> _fetchFcmToken() async {
-  try {
-    final messaging = FirebaseMessaging.instance;
+    try {
+      final messaging = FirebaseMessaging.instance;
 
-    if (Platform.isIOS) {
-      String? apnsToken;
+      if (Platform.isIOS) {
+        String? apnsToken;
 
-      for (int i = 0; i < 10; i++) {
-        apnsToken = await messaging.getAPNSToken();
+        for (int i = 0; i < 10; i++) {
+          apnsToken = await messaging.getAPNSToken();
 
-        debugPrint(
-          '[FCM] APNs Token attempt ${i + 1}: $apnsToken',
-        );
+          debugPrint('[FCM] APNs Token attempt ${i + 1}: $apnsToken');
 
-        if (apnsToken != null && apnsToken.isNotEmpty) {
-          break;
+          if (apnsToken != null && apnsToken.isNotEmpty) {
+            break;
+          }
+
+          await Future.delayed(const Duration(seconds: 1));
         }
 
-        await Future.delayed(const Duration(seconds: 1));
+        if (apnsToken == null || apnsToken.isEmpty) {
+          debugPrint('[FCM] APNs token belum tersedia');
+          return null;
+        }
+
+        debugPrint('[FCM] APNs Token: $apnsToken');
       }
 
-      if (apnsToken == null || apnsToken.isEmpty) {
-        debugPrint('[FCM] APNs token belum tersedia');
-        return null;
-      }
+      final token = await messaging.getToken();
 
-      debugPrint('[FCM] APNs Token: $apnsToken');
+      debugPrint('[FCM] FCM Token: $token');
+
+      return token;
+    } catch (e) {
+      debugPrint('[FCM_TOKEN] Gagal: $e');
+      return null;
     }
-
-    final token = await messaging.getToken();
-
-    debugPrint('[FCM] FCM Token: $token');
-
-    return token;
-  } catch (e) {
-    debugPrint('[FCM_TOKEN] Gagal: $e');
-    return null;
   }
-}
 
   Future<String> forgotPassword(String identifier) async {
     try {
@@ -357,15 +368,28 @@ class AuthController extends AsyncNotifier<AuthResponse?> {
           .read(secureStorageProvider)
           .savePendingOtpContact(email: respEmail, phone: respPhone);
 
+      Object? mergeError;
+      try {
+        await ref.read(cartRepositoryProvider).mergeGuestCart();
+      } on Object catch (error) {
+        mergeError = CartMergeException(
+          'Registrasi berhasil, tetapi keranjang lokal gagal digabungkan: $error',
+        );
+      }
+
       // Set isLoggedIn & isVerified. Jika is_verified == 0, router akan
       // mengarahkan otomatis ke /verify (bukan ke /home).
       // print(
       //   'DEBUG: [REGISTER] Before login: token=$accessToken, isVerified=$isVerified',
       // );
-      ref
-          .read(authProvider.notifier)
-          .login(accessToken, isVerified: isVerified);
+      if (await ref.read(secureStorageProvider).getToken() != null) {
+        ref
+            .read(authProvider.notifier)
+            .login(accessToken, isVerified: isVerified);
+      }
       // print('DEBUG: [REGISTER] After login');
+
+      if (mergeError != null) throw mergeError;
 
       final authData = AuthResponse(
         accessToken: accessToken,

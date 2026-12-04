@@ -57,6 +57,12 @@ class SecureService {
 
   Future<String?> getExpiresIn() => _storage.read(key: 'expires_in');
 
+  Future<void> clearTokens() async {
+    await _storage.delete(key: 'access_token');
+    await _storage.delete(key: 'refresh_token');
+    await _storage.delete(key: 'expires_in');
+  }
+
   Future<void> saveLocationPermissionGranted() async {
     await _storage.write(key: _keyLocationPermission, value: 'true');
   }

@@ -25,78 +25,129 @@ class ProductDetailPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final product = ref.watch(productDetailProvider(productId));
+    final productAsync = ref.watch(productDetailProvider(productId));
 
-    if (product == null) {
-      return Scaffold(
+    return productAsync.when(
+      loading: () => Scaffold(
+        appBar: AppBar(title: const Text('Detail Produk')),
+        body: const Center(child: CircularProgressIndicator()),
+      ),
+      error: (error, stackTrace) => Scaffold(
         appBar: AppBar(title: const Text('Detail Produk')),
         body: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.error_outline_rounded,
-                size: 48,
-                color: AppColors.muted,
-              ),
-              const SizedBox(height: 8),
-              Text(
+          child: TextButton.icon(
+            onPressed: () {
+              ref.invalidate(productListProvider);
+              ref.invalidate(productDetailProvider(productId));
+            },
+            icon: const Icon(Icons.refresh_rounded),
+            label: const Text('Produk gagal dimuat. Coba lagi'),
+          ),
+        ),
+      ),
+      data: (product) {
+        if (product == null) {
+          return Scaffold(
+            appBar: AppBar(title: const Text('Detail Produk')),
+            body: Center(
+              child: Text(
                 'Produk tidak ditemukan',
                 style: TextStyle(
                   fontSize: 14,
                   color: isDark ? AppColors.muted : Colors.grey[600],
                 ),
               ),
-            ],
-          ),
-        ),
-      );
-    }
+            ),
+          );
+        }
 
-    return Scaffold(
-      backgroundColor: isDark ? AppColors.dark : AppColors.background,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            Expanded(
-              child: CustomScrollView(
-                slivers: [
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          ProductDetailHeader(product: product),
-                          const SizedBox(height: 16),
-                          ProductPriceSection(product: product),
-                          const SizedBox(height: 16),
-                          ProductDescriptionSection(
-                            description: product.description,
-                            specifications: product.specifications,
+        return Scaffold(
+          backgroundColor: isDark ? AppColors.dark : AppColors.background,
+          body: SafeArea(
+            bottom: false,
+            child: Column(
+              children: [
+                Expanded(
+                  child: CustomScrollView(
+                    slivers: [
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Stack(
+                            children: [
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  ProductDetailHeader(product: product),
+                                  const SizedBox(height: 16),
+                                  ProductPriceSection(product: product),
+                                  const SizedBox(height: 16),
+                                  ProductDescriptionSection(
+                                    description: product.description,
+                                    specifications: product.specifications,
+                                  ),
+                                  const SizedBox(height: 24),
+                                ],
+                              ),
+                              Positioned(
+                                top: 0,
+                                left: 0,
+                                child: SafeArea(
+                                  child: Material(
+                                    color: Colors.black.withValues(alpha: 0.35),
+                                    shape: const CircleBorder(),
+                                    clipBehavior: Clip.antiAlias,
+                                    child: IconButton(
+                                      onPressed: () => context.pop(),
+                                      icon: const Icon(
+                                        Icons.arrow_back_ios_rounded,
+                                        size: 18,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(height: 24),
-                        ],
+                        ),
                       ),
-                    ),
+                    ],
                   ),
-                ],
-              ),
+                ),
+                ProductBottomBar(
+                  onAddToCart: () async {
+                    final added = await ref
+                        .read(cartProvider.notifier)
+                        .addItem(product);
+                    if (!context.mounted) return;
+                    _showMessage(
+                      context,
+                      added
+                          ? '${product.name} ditambahkan ke keranjang'
+                          : ref.read(cartProvider).error.toString(),
+                    );
+                  },
+                  onBuyNow: () async {
+                    final added = await ref
+                        .read(cartProvider.notifier)
+                        .addItem(product);
+                    if (!context.mounted) return;
+                    if (!added) {
+                      _showMessage(
+                        context,
+                        ref.read(cartProvider).error.toString(),
+                      );
+                      return;
+                    }
+                    context.push(AppRoutes.checkout);
+                  },
+                ),
+              ],
             ),
-            ProductBottomBar(
-              onAddToCart: () {
-                ref.read(cartProvider.notifier).addItem(product);
-                _showMessage(context, '${product.name} ditambahkan ke keranjang');
-              },
-              onBuyNow: () {
-                ref.read(cartProvider.notifier).addItem(product);
-                context.push(AppRoutes.checkout);
-              },
-            ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }

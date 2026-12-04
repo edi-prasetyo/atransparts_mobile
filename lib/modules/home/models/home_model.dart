@@ -1,17 +1,5 @@
 import 'package:flutter/material.dart';
 
-class HomeCategory {
-  final String name;
-  final IconData icon;
-  final Color color;
-
-  const HomeCategory({
-    required this.name,
-    required this.icon,
-    required this.color,
-  });
-}
-
 class HomeProduct {
   final String name;
   final String brand;

@@ -1,65 +1,129 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/providers/auth_provider.dart';
 import '../../products/models/product_model.dart';
 import '../models/cart_model.dart';
+import '../repositories/cart_repository.dart';
 
-final cartProvider =
-    StateNotifierProvider<CartNotifier, List<CartItem>>((ref) {
-  return CartNotifier();
+final cartProvider = StateNotifierProvider<CartNotifier, CartState>((ref) {
+  ref.watch(authProvider.select((state) => state.isLoggedIn));
+  final notifier = CartNotifier(ref.read(cartRepositoryProvider));
+  unawaited(notifier.load());
+  return notifier;
 });
 
-class CartNotifier extends StateNotifier<List<CartItem>> {
-  CartNotifier() : super([]);
+class CartState {
+  final CartSnapshot cart;
+  final bool isLoading;
+  final Object? error;
 
-  void addItem(ProductModel product, {int quantity = 1}) {
-    final existingIndex =
-        state.indexWhere((item) => item.product.id == product.id);
+  const CartState({
+    this.cart = const CartSnapshot(items: [], count: 0, subtotal: 0),
+    this.isLoading = true,
+    this.error,
+  });
 
-    if (existingIndex >= 0) {
-      final newList = List<CartItem>.from(state);
-      newList[existingIndex] =
-          newList[existingIndex].copyWith(quantity: newList[existingIndex].quantity + quantity);
-      state = newList;
-    } else {
-      state = [...state, CartItem(product: product, quantity: quantity)];
+  List<CartItem> get items => cart.items;
+  int get totalItems => cart.count;
+  int get totalPrice => cart.subtotal;
+
+  CartState copyWith({
+    CartSnapshot? cart,
+    bool? isLoading,
+    Object? error,
+    bool clearError = false,
+  }) {
+    return CartState(
+      cart: cart ?? this.cart,
+      isLoading: isLoading ?? this.isLoading,
+      error: clearError ? null : error ?? this.error,
+    );
+  }
+}
+
+class CartNotifier extends StateNotifier<CartState> {
+  CartNotifier(this._repository) : super(const CartState());
+
+  final CartRepository _repository;
+
+  Future<void> load() async {
+    state = state.copyWith(isLoading: true, clearError: true);
+    try {
+      state = state.copyWith(
+        cart: await _repository.getCart(),
+        isLoading: false,
+      );
+    } catch (error) {
+      state = state.copyWith(isLoading: false, error: error);
     }
   }
 
-  void removeItem(int productId) {
-    state = state.where((item) => item.product.id != productId).toList();
+  Future<bool> addItem(
+    ProductModel product, {
+    int quantity = 1,
+    int? vehicleModelId,
+  }) async {
+    return _runMutation(
+      () => _repository.addItem(
+        product,
+        quantity: quantity,
+        vehicleModelId: vehicleModelId,
+      ),
+    );
   }
 
-  void updateQuantity(int productId, int quantity) {
+  Future<bool> updateQuantity(String key, int quantity) async {
     if (quantity <= 0) {
-      removeItem(productId);
-      return;
+      return removeItem(key);
     }
-
-    final newList = state.map((item) {
-      if (item.product.id == productId) {
-        return item.copyWith(quantity: quantity);
-      }
-      return item;
-    }).toList();
-    state = newList;
+    return _runMutation(() => _repository.updateItem(key, quantity));
   }
 
-  void increment(int productId) {
-    final item = state.firstWhere((i) => i.product.id == productId);
-    updateQuantity(productId, item.quantity + 1);
+  Future<bool> removeItem(String key) async {
+    return _runMutation(() => _repository.removeItem(key));
   }
 
-  void decrement(int productId) {
-    final item = state.firstWhere((i) => i.product.id == productId);
-    updateQuantity(productId, item.quantity - 1);
+  Future<bool> increment(String key) async {
+    final item = state.items.firstWhere((item) => item.key == key);
+    return updateQuantity(key, item.quantity + 1);
+  }
+
+  Future<bool> decrement(String key) async {
+    final item = state.items.firstWhere((item) => item.key == key);
+    return updateQuantity(key, item.quantity - 1);
+  }
+
+  Future<void> mergeGuestCart() async {
+    state = state.copyWith(isLoading: true, clearError: true);
+    try {
+      state = state.copyWith(
+        cart: await _repository.mergeGuestCart(),
+        isLoading: false,
+      );
+    } catch (error) {
+      state = state.copyWith(isLoading: false, error: error);
+      rethrow;
+    }
   }
 
   void clearCart() {
-    state = [];
+    state = const CartState(isLoading: false);
   }
 
-  int get totalItems => state.fold(0, (sum, item) => sum + item.quantity);
+  void clearError() {
+    state = state.copyWith(clearError: true);
+  }
 
-  int get totalPrice =>
-      state.fold(0, (sum, item) => sum + item.subtotal);
+  Future<bool> _runMutation(Future<CartSnapshot> Function() mutation) async {
+    state = state.copyWith(isLoading: true, clearError: true);
+    try {
+      state = state.copyWith(cart: await mutation(), isLoading: false);
+      return true;
+    } catch (error) {
+      state = state.copyWith(isLoading: false, error: error);
+      return false;
+    }
+  }
 }

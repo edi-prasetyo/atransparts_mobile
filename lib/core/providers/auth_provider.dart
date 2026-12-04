@@ -9,12 +9,14 @@ class AuthState {
   final String? token;
   final int isVerified;
   final bool isLoading;
+  final bool loginRequired;
 
   const AuthState({
     this.isLoggedIn = false,
     this.token,
     this.isVerified = 0,
     this.isLoading = false,
+    this.loginRequired = false,
   });
 
   AuthState copyWith({
@@ -22,12 +24,14 @@ class AuthState {
     String? token,
     int? isVerified,
     bool? isLoading,
+    bool? loginRequired,
   }) {
     return AuthState(
       isLoggedIn: isLoggedIn ?? this.isLoggedIn,
       token: token ?? this.token,
       isVerified: isVerified ?? this.isVerified,
       isLoading: isLoading ?? this.isLoading,
+      loginRequired: loginRequired ?? this.loginRequired,
     );
   }
 }
@@ -104,19 +108,21 @@ class AuthNotifier extends Notifier<AuthState> {
       token: token,
       isVerified: isVerified,
       isLoading: false,
+      loginRequired: false,
     );
     // print(
     //   'DEBUG: [AUTH_NOTIFIER] state updated: isLoggedIn=${state.isLoggedIn}, isVerified=${state.isVerified}',
     // );
   }
 
-  void logout() {
+  void logout({bool requireLogin = false}) {
     // print('DEBUG: [AUTH_NOTIFIER] logout called');
-    state = const AuthState(
+    state = AuthState(
       isLoggedIn: false,
       token: null,
       isVerified: 0,
       isLoading: false,
+      loginRequired: requireLogin,
     );
   }
 

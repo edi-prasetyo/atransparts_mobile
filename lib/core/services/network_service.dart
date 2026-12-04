@@ -23,9 +23,14 @@ final dioProvider = Provider<Dio>((ref) {
     ),
   );
 
-  // Flag untuk mencegah multiple refresh & infinite loop
-  int refreshAttempts = 0;
   Completer<void>? refreshCompleter;
+
+  void completeRefresh() {
+    if (refreshCompleter != null && !refreshCompleter!.isCompleted) {
+      refreshCompleter!.complete();
+    }
+    refreshCompleter = null;
+  }
 
   dio.interceptors.add(GlobalTransientErrorInterceptor(ref));
 
@@ -43,47 +48,38 @@ final dioProvider = Provider<Dio>((ref) {
       onError: (error, handler) async {
         final path = error.requestOptions.path;
 
-        // 1. Cek status 401 dan pastikan bukan dari endpoint krusial
         if (error.response?.statusCode == 401 &&
+            error.requestOptions.headers['Authorization'] != null &&
             !path.contains('/login') &&
             !path.contains('/refresh') &&
             !path.contains('/logout')) {
-          if (refreshAttempts >= 3) {
-            // print(
-            //   'DEBUG: [INTERCEPTOR] Max refresh attempts reached, clearing auth',
-            // );
-            refreshAttempts = 0;
-            refreshCompleter?.complete();
-            refreshCompleter = null;
-            await ref.read(secureStorageProvider).clearAll();
-            ref.read(authProvider.notifier).logout();
-            return handler.next(error);
-          }
-
           if (refreshCompleter != null) {
-            await refreshCompleter!.future;
+            final pendingRefresh = refreshCompleter!;
+            await pendingRefresh.future;
             final newToken = await ref.read(secureStorageProvider).getToken();
             if (newToken == null) {
               return handler.next(error);
             }
             final opts = error.requestOptions;
             opts.headers['Authorization'] = 'Bearer $newToken';
-            final retryResponse = await retryDio.fetch(opts);
-            return handler.resolve(retryResponse);
+            try {
+              final retryResponse = await retryDio.fetch(opts);
+              return handler.resolve(retryResponse);
+            } on DioException catch (retryError) {
+              return handler.next(retryError);
+            }
           }
 
           refreshCompleter = Completer<void>();
 
+          late final AuthResponse newData;
           try {
-            // print('DEBUG: [INTERCEPTOR] Menjalankan Refresh Token...');
-
             final refreshToken = await ref
                 .read(secureStorageProvider)
                 .getRefreshToken();
 
             if (refreshToken == null || refreshToken.isEmpty) {
-              // print('DEBUG: [INTERCEPTOR] Refresh Token kosong');
-              return handler.next(error);
+              throw StateError('Refresh token tidak tersedia.');
             }
 
             final refreshDio = Dio(dio.options);
@@ -92,49 +88,52 @@ final dioProvider = Provider<Dio>((ref) {
               data: {'refresh_token': refreshToken},
             );
 
-            // print(
-            //   'DEBUG: [INTERCEPTOR] Refresh Response: ${response.statusCode} ${response.data}',
-            // );
-
-            final newData = AuthResponse.fromJson(response.data);
+            newData = AuthResponse.fromJson(response.data);
+            if (newData.accessToken.isEmpty) {
+              throw const FormatException(
+                'Refresh response tidak berisi token yang valid.',
+              );
+            }
 
             await ref
                 .read(secureStorageProvider)
                 .saveTokens(
                   newData.accessToken,
-                  newData.refreshToken,
+                  newData.refreshToken.isEmpty
+                      ? refreshToken
+                      : newData.refreshToken,
                   newData.expiresIn,
                 );
 
-            // FIX: pakai isVerified hasil parsing response refresh (newData),
-            // bukan nilai lama dari authProvider. Sebelumnya kode ini
-            // mengambil ulang isVerified dari state lama (currentVerified),
-            // sehingga status verifikasi terbaru dari server tidak pernah
-            // sampai ke state, dan isVerified bisa "turun" jadi 0 walau
-            // server sudah mengirim 1.
-            // print(
-            //   'DEBUG: [INTERCEPTOR] newData.isVerified=${newData.isVerified}',
-            // );
             ref
                 .read(authProvider.notifier)
                 .login(newData.accessToken, isVerified: newData.isVerified);
 
             ref.read(authControllerProvider.notifier).updateState(newData);
+          } catch (refreshError) {
+            await ref.read(secureStorageProvider).clearTokens();
+            ref.read(authProvider.notifier).logout(requireLogin: true);
+            completeRefresh();
+            return handler.next(
+              refreshError is DioException
+                  ? refreshError
+                  : DioException(
+                      requestOptions: error.requestOptions,
+                      error: refreshError,
+                      message: 'Gagal memperbarui token akses.',
+                    ),
+            );
+          }
 
-            final opts = error.requestOptions;
-            opts.headers['Authorization'] = 'Bearer ${newData.accessToken}';
-
+          final opts = error.requestOptions;
+          opts.headers['Authorization'] = 'Bearer ${newData.accessToken}';
+          try {
             final retryResponse = await retryDio.fetch(opts);
-            refreshAttempts = 0;
-            refreshCompleter?.complete();
-            refreshCompleter = null;
+            completeRefresh();
             return handler.resolve(retryResponse);
-          } catch (e) {
-            // print('DEBUG: [INTERCEPTOR] Refresh Gagal total: $e');
-            refreshAttempts = 0;
-            refreshCompleter?.complete();
-            refreshCompleter = null;
-            return handler.next(error);
+          } on DioException catch (retryError) {
+            completeRefresh();
+            return handler.next(retryError);
           }
         }
         return handler.next(error);

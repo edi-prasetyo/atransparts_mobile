@@ -6,10 +6,7 @@ import '../models/checkout_model.dart';
 class CheckoutItemWidget extends StatelessWidget {
   final CheckoutItem item;
 
-  const CheckoutItemWidget({
-    super.key,
-    required this.item,
-  });
+  const CheckoutItemWidget({super.key, required this.item});
 
   String _formatPrice(int price) {
     final text = price.toString();
@@ -43,17 +40,25 @@ class CheckoutItemWidget extends StatelessWidget {
               color: isDark
                   ? Colors.grey.withValues(alpha: 0.08)
                   : const Color(0xFFF4F6F8),
-              child: Image.network(
-                item.imageUrl,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) => Center(
-                  child: Icon(
-                    Icons.construction_rounded,
-                    size: 24,
-                    color: AppColors.primary.withValues(alpha: 0.65),
-                  ),
-                ),
-              ),
+              child: item.imageUrl.isEmpty
+                  ? Center(
+                      child: Icon(
+                        Icons.construction_rounded,
+                        size: 24,
+                        color: AppColors.primary.withValues(alpha: 0.65),
+                      ),
+                    )
+                  : Image.network(
+                      item.imageUrl,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) => Center(
+                        child: Icon(
+                          Icons.construction_rounded,
+                          size: 24,
+                          color: AppColors.primary.withValues(alpha: 0.65),
+                        ),
+                      ),
+                    ),
             ),
           ),
           const SizedBox(width: 10),
@@ -74,7 +79,10 @@ class CheckoutItemWidget extends StatelessWidget {
                 ),
                 const SizedBox(height: 3),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 5,
+                    vertical: 2,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.warning,
                     borderRadius: BorderRadius.circular(4),

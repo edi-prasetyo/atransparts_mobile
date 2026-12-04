@@ -15,6 +15,7 @@ import '../modules/auth/pages/verify_page.dart';
 import '../modules/auth/pages/forgot_password_page.dart';
 
 import '../modules/home/pages/home_page.dart';
+import '../modules/categories/pages/category_page.dart';
 import '../modules/products/pages/product.dart';
 import '../modules/products/pages/detail_product.dart';
 import '../modules/carts/pages/cart_page.dart';
@@ -51,6 +52,7 @@ class AppRoutes {
 
   static const home = '/home';
   static const products = '/products';
+  static const categories = '/categories';
   static const productDetail = '/products/detail/:id';
   static const orders = '/orders';
   static const cart = '/cart';
@@ -101,18 +103,13 @@ final GlobalKey<NavigatorState> _shellNavigatorKey =
 /// Sesuai aturan App Store, guest boleh browsing bebas — login baru
 /// diwajibkan saat aksi tertentu (misal checkout).
 ///
-/// Saat ini masih prototype, jadi list dikosongkan (semua halaman terbuka).
-/// Nanti kalau mau mulai mengunci halaman tertentu, tinggal tambahkan
-/// path-nya di sini, contoh:
-///
-/// static const protectedPaths = [
-///   AppRoutes.checkout,
-///   AppRoutes.profile,
-/// ];
+/// Tamu tetap dapat membuka halaman publik, sedangkan profil dan alur transaksi
+/// memerlukan login.
 class AuthGuard {
   AuthGuard._();
 
   static const List<String> protectedPaths = [
+    AppRoutes.profile,
     AppRoutes.booking,
     AppRoutes.form,
     AppRoutes.point,
@@ -126,6 +123,7 @@ class AuthGuard {
     AppRoutes.transactionPayment,
     AppRoutes.transactionPaymentWebview,
     AppRoutes.payment,
+    AppRoutes.checkout,
     AppRoutes.routeDetail,
     AppRoutes.booking,
     AppRoutes.bookingDetail,
@@ -175,6 +173,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           location == AppRoutes.login ||
           location == AppRoutes.register ||
           location == AppRoutes.forgotPassword;
+
+      if (authState.loginRequired && !goingToAuth) {
+        return '${AppRoutes.login}?redirect=${Uri.encodeComponent(location)}';
+      }
 
       // Verify page hanya boleh diakses jika sedang login (meski belum verifikasi).
       // Jika tidak login dan sedang di verify page, lempar ke login.
@@ -253,6 +255,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const AppSettingPage(),
       ),
 
+      GoRoute(
+        path: AppRoutes.categories,
+        name: 'categories',
+        builder: (context, state) => const CategoryPage(),
+      ),
       GoRoute(
         path: AppRoutes.products,
         name: 'products',
@@ -384,6 +391,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         },
       ),
 
+      // ---------------- CART (tanpa bottom navigation) ----------------
+      GoRoute(
+        path: AppRoutes.cart,
+        name: 'cart',
+        builder: (context, state) => const CartPage(),
+      ),
+
       // ---------------- SHELL: bottom navigation ----------------
       ShellRoute(
         navigatorKey: _shellNavigatorKey,
@@ -402,12 +416,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             path: AppRoutes.orders,
             name: 'orders',
             builder: (context, state) => const OrderPage(),
-          ),
-
-          GoRoute(
-            path: AppRoutes.cart,
-            name: 'cart',
-            builder: (context, state) => const CartPage(),
           ),
 
           GoRoute(

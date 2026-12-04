@@ -1,4 +1,3 @@
-import com.android.build.api.dsl.ApplicationExtension
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -11,7 +10,7 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-configure<ApplicationExtension> {
+android {
     namespace = "com.atrans.atransparts"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
