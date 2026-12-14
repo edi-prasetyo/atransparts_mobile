@@ -15,13 +15,11 @@ class CategoryPage extends ConsumerStatefulWidget {
 
 class _CategoryPageState extends ConsumerState<CategoryPage> {
   final ScrollController _scrollController = ScrollController();
-  final List<SparepartCategory> _loadedMoreCategories = [];
+  final List<Category> _loadedCategories = [];
   final Set<int> _expandedCategoryIds = {};
-  CategoryPageData? _firstPage;
   int _nextPage = 2;
-  int _requestGeneration = 0;
-  bool _isLoadingMore = false;
   bool _hasMorePages = true;
+  bool _isLoadingMore = false;
   Object? _loadMoreError;
 
   @override
@@ -45,18 +43,12 @@ class _CategoryPageState extends ConsumerState<CategoryPage> {
         _scrollController.position.extentAfter > 250) {
       return;
     }
-
-    final firstPage = _firstPage;
-    if (firstPage != null) _loadMore(firstPage);
+    _loadMore();
   }
 
-  Future<void> _loadMore(CategoryPageData firstPage) async {
-    final hasMore = _loadedMoreCategories.isEmpty
-        ? firstPage.hasNextPage
-        : _hasMorePages;
-    if (_isLoadingMore || !hasMore) return;
+  Future<void> _loadMore() async {
+    if (_isLoadingMore || !_hasMorePages) return;
 
-    final generation = _requestGeneration;
     final requestedPage = _nextPage;
     setState(() {
       _isLoadingMore = true;
@@ -64,17 +56,16 @@ class _CategoryPageState extends ConsumerState<CategoryPage> {
     });
 
     try {
-      ref.invalidate(categoryProvider(requestedPage));
-      final page = await ref.read(categoryProvider(requestedPage).future);
-      if (!mounted || generation != _requestGeneration) return;
+      final response = await ref.read(categoryPageProvider(requestedPage).future);
+      if (!mounted) return;
       setState(() {
-        _loadedMoreCategories.addAll(page.categories);
-        _nextPage = page.currentPage + 1;
-        _hasMorePages = page.hasNextPage;
+        _loadedCategories.addAll(response.data);
+        _nextPage = response.meta.currentPage + 1;
+        _hasMorePages = response.hasNextPage;
         _isLoadingMore = false;
       });
     } catch (error) {
-      if (!mounted || generation != _requestGeneration) return;
+      if (!mounted) return;
       setState(() {
         _isLoadingMore = false;
         _loadMoreError = error;
@@ -83,42 +74,27 @@ class _CategoryPageState extends ConsumerState<CategoryPage> {
   }
 
   void _refresh() {
-    _requestGeneration++;
-    _firstPage = null;
-    setState(() {
-      _loadedMoreCategories.clear();
-      _expandedCategoryIds.clear();
-      _nextPage = 2;
-      _hasMorePages = true;
-      _isLoadingMore = false;
-      _loadMoreError = null;
-    });
-    ref.invalidate(categoryProvider(1));
+    _loadedCategories.clear();
+    _expandedCategoryIds.clear();
+    _nextPage = 2;
+    _hasMorePages = true;
+    _loadMoreError = null;
+    ref.invalidate(categoryPageProvider(1));
   }
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final categoryAsync = ref.watch(categoryProvider(1));
+    final pageAsync = ref.watch(categoryPageProvider(1));
 
-    return Scaffold(
-      backgroundColor: isDark ? AppColors.dark : AppColors.background,
-      appBar: AppBar(
-        title: const Text(
-          'Kategori Suku Cadang',
-          style: TextStyle(fontWeight: FontWeight.w700),
-        ),
-        actions: [
-          IconButton(
-            tooltip: 'Muat ulang',
-            onPressed: _refresh,
-            icon: const Icon(Icons.refresh_rounded),
-          ),
-        ],
+    return pageAsync.when(
+      loading: () => Scaffold(
+        backgroundColor: isDark ? AppColors.dark : AppColors.background,
+        body: const Center(child: CircularProgressIndicator()),
       ),
-      body: categoryAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stackTrace) => Center(
+      error: (error, _) => Scaffold(
+        backgroundColor: isDark ? AppColors.dark : AppColors.background,
+        body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
             child: Column(
@@ -143,35 +119,48 @@ class _CategoryPageState extends ConsumerState<CategoryPage> {
             ),
           ),
         ),
-        data: (page) {
-          _firstPage = page;
-          final allCategories = [...page.categories, ..._loadedMoreCategories];
-          final mainCategories = allCategories
-              .where((category) => category.parentId == null)
-              .toList();
-          final childrenByParent = <int, List<SparepartCategory>>{};
-          for (final category in allCategories) {
-            final parentId = category.parentId;
-            if (parentId != null) {
-              childrenByParent.putIfAbsent(parentId, () => []).add(category);
-            }
+      ),
+      data: (page) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted ||
+              !_scrollController.hasClients ||
+              _isLoadingMore ||
+              _loadMoreError != null ||
+              _scrollController.position.maxScrollExtent > 0) {
+            return;
           }
-          final hasMore = _loadedMoreCategories.isEmpty
-              ? page.hasNextPage
-              : _hasMorePages;
+          _loadMore();
+        });
 
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (!mounted ||
-                !_scrollController.hasClients ||
-                _isLoadingMore ||
-                _loadMoreError != null ||
-                _scrollController.position.maxScrollExtent > 0) {
-              return;
-            }
-            _loadMore(page);
-          });
+        final allCategories = <Category>[...page.data, ..._loadedCategories];
+        final mainCategories =
+            allCategories.where((category) => category.parentId == null).toList();
+        final childrenByParent = <int, List<Category>>{};
+        for (final category in allCategories) {
+          final parentId = category.parentId;
+          if (parentId != null) {
+            childrenByParent.putIfAbsent(parentId, () => []).add(category);
+          }
+        }
+        final hasMore =
+            _loadedCategories.isEmpty ? page.hasNextPage : _hasMorePages;
 
-          return ListView(
+        return Scaffold(
+          backgroundColor: isDark ? AppColors.dark : AppColors.background,
+          appBar: AppBar(
+            title: const Text(
+              'Kategori Suku Cadang',
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
+            actions: [
+              IconButton(
+                tooltip: 'Muat ulang',
+                onPressed: _refresh,
+                icon: const Icon(Icons.refresh_rounded),
+              ),
+            ],
+          ),
+          body: ListView(
             controller: _scrollController,
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
@@ -180,7 +169,10 @@ class _CategoryPageState extends ConsumerState<CategoryPage> {
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Text(
                   'Kategori utama · ${mainCategories.length}',
-                  style: const TextStyle(color: AppColors.muted, fontSize: 13),
+                  style: const TextStyle(
+                    color: AppColors.muted,
+                    fontSize: 13,
+                  ),
                 ),
               ),
               for (final category in mainCategories) ...[
@@ -191,8 +183,10 @@ class _CategoryPageState extends ConsumerState<CategoryPage> {
                       ? null
                       : () {
                           setState(() {
-                            if (!_expandedCategoryIds.add(category.id)) {
+                            if (_expandedCategoryIds.contains(category.id)) {
                               _expandedCategoryIds.remove(category.id);
+                            } else {
+                              _expandedCategoryIds.add(category.id);
                             }
                           });
                         },
@@ -200,7 +194,7 @@ class _CategoryPageState extends ConsumerState<CategoryPage> {
                 if (_expandedCategoryIds.contains(category.id)) ...[
                   for (final child
                       in childrenByParent[category.id] ??
-                          const <SparepartCategory>[])
+                          const <Category>[])
                     Padding(
                       padding: const EdgeInsets.only(left: 20),
                       child: CategoryCardWidget(category: child),
@@ -224,7 +218,7 @@ class _CategoryPageState extends ConsumerState<CategoryPage> {
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
                   child: TextButton.icon(
-                    onPressed: () => _loadMore(page),
+                    onPressed: _loadMore,
                     icon: const Icon(Icons.refresh_rounded),
                     label: const Text(
                       'Kategori berikutnya gagal dimuat. Coba lagi',
@@ -243,9 +237,9 @@ class _CategoryPageState extends ConsumerState<CategoryPage> {
                   ),
                 ),
             ],
-          );
-        },
-      ),
+          ),
+        );
+      },
     );
   }
 }

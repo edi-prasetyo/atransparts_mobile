@@ -4,8 +4,8 @@ import '../../../core/theme/app_colors.dart';
 import '../../categories/models/category_model.dart';
 
 class HomeCategoryList extends StatelessWidget {
-  final List<SparepartCategory> categories;
-  final ValueChanged<SparepartCategory> onTap;
+  final List<Category> categories;
+  final ValueChanged<Category> onTap;
   final VoidCallback onSeeAll;
 
   const HomeCategoryList({

@@ -74,19 +74,62 @@ class CartItem {
         _toInt(json['selling_price']) ??
         (subtotal != null && quantity > 0 ? subtotal ~/ quantity : 0);
 
+    final categoryJson = _asMap(json['category']);
+    final brandJson = _asMap(json['brand']);
+    final images = _asJsonList(json['images'], 'images')
+        .map((item) {
+          if (item is! Map) return null;
+          return ProductImage.fromJson(
+            Map<String, dynamic>.from(item),
+          );
+        })
+        .whereType<ProductImage>()
+        .toList();
+    final prices = [
+      ProductPrice(
+        id: 1,
+        productId: id,
+        priceTier: 'general',
+        price: price,
+        minQty: 1,
+      ),
+    ];
+
     return ProductModel(
       id: id,
-      name:
-          json['name']?.toString() ??
+      merchantId: _toInt(json['merchant_id']) ?? 0,
+      productCategoryId: _toInt(json['product_category_id']) ?? 0,
+      brandId: _toInt(json['brand_id']) ?? 0,
+      sku: json['sku']?.toString() ?? '',
+      name: json['name']?.toString() ??
           json['sparepart_name']?.toString() ??
           'Sparepart $id',
-      brand: json['brand_name']?.toString() ?? json['brand']?.toString() ?? '',
-      category: json['category_name']?.toString() ?? '',
-      price: price,
+      slug: json['slug']?.toString() ?? '',
+      description: json['description']?.toString(),
+      weightGram: _toInt(json['weight_gram']) ?? 0,
+      pointPerItem: _toInt(json['point_per_item']) ?? 0,
       rating: 0,
       sold: 0,
-      imageUrl: _imageUrl(json),
-      description: json['description']?.toString(),
+      isActive: true,
+      lengthMm: _toInt(json['length_mm']) ?? 0,
+      widthMm: _toInt(json['width_mm']) ?? 0,
+      heightMm: _toInt(json['height_mm']) ?? 0,
+      stockOnHand: _toInt(json['stock_on_hand']) ?? 0,
+      minStockAlert: _toInt(json['min_stock_alert']) ?? 0,
+      category: categoryJson != null
+          ? ProductCategory.fromJson(categoryJson)
+          : null,
+      brand: brandJson != null ? ProductBrand.fromJson(brandJson) : null,
+      merchant: ProductMerchant(
+        id: _toInt(json['merchant_id']) ?? 0,
+        shopName: json['merchant_name']?.toString() ??
+            json['shop_name']?.toString() ??
+            '',
+        slug: json['merchant_slug']?.toString() ?? '',
+      ),
+      images: images,
+      prices: prices,
+      variants: [],
     );
   }
 
@@ -114,6 +157,12 @@ class CartItem {
     if (value is int) return value;
     if (value is num) return value.toInt();
     return value is String ? int.tryParse(value) : null;
+  }
+
+  static List<dynamic> _asJsonList(Object? value, String field) {
+    if (value == null) return const [];
+    if (value is List) return value;
+    throw FormatException('Cart item field "$field" must be a list.');
   }
 }
 

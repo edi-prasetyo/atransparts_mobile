@@ -107,7 +107,7 @@ final dioProvider = Provider<Dio>((ref) {
 
             ref
                 .read(authProvider.notifier)
-                .login(newData.accessToken, isVerified: newData.isVerified);
+                .login(newData.accessToken, isVerified: newData.isVerified, role: newData.role);
 
             ref.read(authControllerProvider.notifier).updateState(newData);
           } catch (refreshError) {

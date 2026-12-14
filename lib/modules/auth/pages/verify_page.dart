@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/models/user_role.dart';
 import '../../../core/providers/auth_provider.dart';
 import '../../../core/services/secure_service.dart';
 import '../../../modules/auth/controllers/auth_controller.dart';
@@ -124,10 +125,12 @@ class _VerifyPageState extends ConsumerState<VerifyPage> {
             .read(authControllerProvider.notifier)
             .login(identifier, password);
       } else {
-        final token =
-            ref.read(authControllerProvider).asData?.value?.accessToken ?? '';
+        final previous = ref.read(authControllerProvider).asData?.value;
+        final token = previous?.accessToken ?? '';
         if (token.isNotEmpty) {
-          ref.read(authProvider.notifier).login(token, isVerified: 1);
+          ref
+              .read(authProvider.notifier)
+              .login(token, isVerified: 1, role: previous?.role ?? UserRole.unknown);
         }
       }
 

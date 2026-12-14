@@ -1,3 +1,5 @@
+import '../../profile/models/address_model.dart';
+
 class CheckoutAddress {
   final String recipientName;
   final String phoneNumber;
@@ -23,6 +25,17 @@ class CheckoutAddress {
       city: json['city'] as String,
       province: json['province'] as String,
       postalCode: json['postal_code'] as String,
+    );
+  }
+
+  factory CheckoutAddress.fromSavedAddress(AddressModel address) {
+    return CheckoutAddress(
+      recipientName: address.recipientName,
+      phoneNumber: address.phone,
+      address: address.addressDetail,
+      city: address.cityCode,
+      province: address.provinceCode,
+      postalCode: address.postalCode,
     );
   }
 

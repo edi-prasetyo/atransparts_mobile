@@ -191,13 +191,36 @@ Dio _dio(ResponseBody Function(RequestOptions) respond) {
 
 ProductModel _product() => ProductModel(
   id: 10,
+  merchantId: 1,
+  productCategoryId: 1,
+  brandId: 1,
+  sku: 'TEST-001',
   name: 'Sparepart test',
-  brand: 'Brand',
-  category: 'Category',
-  price: 1000,
+  slug: 'sparepart-test',
+  brand: ProductBrand(id: 1, name: 'Brand', slug: 'brand'),
+  category: ProductCategory(id: 1, name: 'Category', slug: 'category'),
+  merchant: ProductMerchant(id: 1, shopName: 'Brand', slug: 'brand'),
+  weightGram: 0,
+  pointPerItem: 0,
   rating: 0,
   sold: 0,
-  imageUrl: '',
+  isActive: true,
+  lengthMm: 0,
+  widthMm: 0,
+  heightMm: 0,
+  stockOnHand: 100,
+  minStockAlert: 0,
+  images: [],
+  prices: [
+    ProductPrice(
+      id: 1,
+      productId: 10,
+      priceTier: 'general',
+      price: 1000,
+      minQty: 1,
+    ),
+  ],
+  variants: [],
 );
 
 Map<String, dynamic> _requestBody(RequestOptions options) {

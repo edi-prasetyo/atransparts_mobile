@@ -6,29 +6,40 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-SparepartCategory _category(int id) {
-  return SparepartCategory(
+Category _category(int id) {
+  return Category(
     id: id,
     name: 'Kategori $id',
     slug: 'kategori-$id',
     isActive: true,
     childrenCount: 0,
-    sparepartsCount: 0,
+    productsCount: 0,
   );
 }
 
-CategoryPageData _page({
+CategoryPageResponse _page({
   required int currentPage,
   required int lastPage,
-  required List<SparepartCategory> categories,
+  required List<Category> categories,
   required bool hasNextPage,
 }) {
-  return CategoryPageData(
-    categories: categories,
-    currentPage: currentPage,
-    lastPage: lastPage,
-    total: 16,
-    hasNextPage: hasNextPage,
+  return CategoryPageResponse(
+    data: categories,
+    links: CategoryLinks(
+      next: hasNextPage
+          ? 'http://localhost/api/product-categories?page=2'
+          : null,
+    ),
+    meta: CategoryMeta(
+      currentPage: currentPage,
+      from: 1,
+      lastPage: lastPage,
+      links: const [],
+      path: 'http://localhost/api/product-categories',
+      perPage: 15,
+      to: 15,
+      total: 16,
+    ),
   );
 }
 
@@ -86,8 +97,8 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          categoryProvider(1).overrideWith((ref) async => firstPage),
-          categoryProvider(2).overrideWith((ref) async {
+          categoryPageProvider(1).overrideWith((ref) async => firstPage),
+          categoryPageProvider(2).overrideWith((ref) async {
             requestedSecondPage = true;
             return secondPage;
           }),

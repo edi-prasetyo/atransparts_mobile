@@ -8,6 +8,7 @@ import '../../../routes/app_router.dart';
 import '../../auth/controllers/auth_controller.dart';
 import '../controllers/profile_controller.dart';
 import '../models/profile_model.dart';
+import 'addresses/address_page.dart';
 
 class ProfilePage extends ConsumerWidget {
   const ProfilePage({super.key});
@@ -67,7 +68,7 @@ class ProfilePage extends ConsumerWidget {
           _MenuItem(
             icon: Icons.location_on_rounded,
             label: 'Alamat Tersimpan',
-            onTap: () => context.push(AppRoutes.security),
+            onTap: () => _showAddressSheet(context),
           ),
         ]),
         const SizedBox(height: 12),
@@ -114,6 +115,19 @@ class ProfilePage extends ConsumerWidget {
         const SizedBox(height: 20),
         _buildLogoutButton(context, ref, isDark),
       ],
+    );
+  }
+
+  Future<void> _showAddressSheet(BuildContext context) {
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => SizedBox(
+        height: MediaQuery.sizeOf(context).height,
+        child: const AddressPage(),
+      ),
     );
   }
 

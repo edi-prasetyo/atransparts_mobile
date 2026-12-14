@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/providers/auth_provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../models/product_model.dart';
 
-class ProductCardWidget extends StatelessWidget {
+class ProductCardWidget extends ConsumerWidget {
   final ProductModel product;
   final VoidCallback onTap;
   final VoidCallback onAddToCart;
@@ -27,8 +29,10 @@ class ProductCardWidget extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final role = ref.watch(authProvider.select((state) => state.role));
+    final price = product.priceForRole(role);
 
     return Material(
       color: isDark ? AppColors.cardDark : AppColors.surface,
@@ -83,7 +87,7 @@ class ProductCardWidget extends StatelessWidget {
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
-                        product.brand,
+                        product.brandName,
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 9,
@@ -154,7 +158,7 @@ class ProductCardWidget extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          _formatPrice(product.price),
+                          _formatPrice(price),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(

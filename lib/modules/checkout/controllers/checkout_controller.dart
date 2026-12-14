@@ -36,7 +36,7 @@ CheckoutItem _cartItemToCheckoutItem(CartItem item) {
   return CheckoutItem(
     productId: item.product.id,
     productName: item.product.name,
-    brand: item.product.brand,
+    brand: item.product.brandName,
     imageUrl: item.product.imageUrl,
     price: item.product.price,
     quantity: item.quantity,

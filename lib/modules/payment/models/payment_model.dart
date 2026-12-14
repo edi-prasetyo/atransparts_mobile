@@ -70,6 +70,14 @@ class PaymentDetail {
   }
 }
 
+const PaymentMethod efakturPaymentMethod = PaymentMethod(
+  id: 'efaktur',
+  name: 'Efaktur (Tempo)',
+  description: 'Pembayaran tempo dengan faktur pajak untuk distributor',
+  icon: Icons.request_quote_rounded,
+  color: Color(0xFF2E7D32),
+);
+
 const List<PaymentMethod> availablePaymentMethods = [
   PaymentMethod(
     id: 'bca_va',

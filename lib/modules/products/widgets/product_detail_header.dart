@@ -55,7 +55,7 @@ class ProductDetailHeader extends StatelessWidget {
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
-                product.brand,
+                product.brandName,
                 style: const TextStyle(
                   color: Colors.white,
                   fontSize: 11,
@@ -71,7 +71,7 @@ class ProductDetailHeader extends StatelessWidget {
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
-                product.category,
+                product.categoryName,
                 style: const TextStyle(
                   color: AppColors.primary,
                   fontSize: 11,

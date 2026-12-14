@@ -15,9 +15,11 @@ import '../modules/auth/pages/verify_page.dart';
 import '../modules/auth/pages/forgot_password_page.dart';
 
 import '../modules/home/pages/home_page.dart';
+import '../modules/categories/pages/category_detail.dart';
 import '../modules/categories/pages/category_page.dart';
 import '../modules/products/pages/product.dart';
 import '../modules/products/pages/detail_product.dart';
+import '../modules/promo/pages/promo_page.dart';
 import '../modules/carts/pages/cart_page.dart';
 import '../modules/checkout/pages/checkout_page.dart';
 import '../modules/payment/pages/select_payment.dart';
@@ -53,7 +55,9 @@ class AppRoutes {
   static const home = '/home';
   static const products = '/products';
   static const categories = '/categories';
+  static const categoryDetail = '/categories/detail/:id';
   static const productDetail = '/products/detail/:id';
+  static const promo = '/promo';
   static const orders = '/orders';
   static const cart = '/cart';
   static const booking = '/booking';
@@ -261,6 +265,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const CategoryPage(),
       ),
       GoRoute(
+        path: AppRoutes.categoryDetail,
+        name: 'categoryDetail',
+        builder: (context, state) {
+          final id = int.tryParse(state.pathParameters['id'] ?? '') ?? 0;
+          return CategoryDetailPage(categoryId: id);
+        },
+      ),
+      GoRoute(
         path: AppRoutes.products,
         name: 'products',
         builder: (context, state) => const ProductPage(),
@@ -416,6 +428,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             path: AppRoutes.orders,
             name: 'orders',
             builder: (context, state) => const OrderPage(),
+          ),
+
+          GoRoute(
+            path: AppRoutes.promo,
+            name: 'promo',
+            builder: (context, state) => const PromoPage(),
           ),
 
           GoRoute(

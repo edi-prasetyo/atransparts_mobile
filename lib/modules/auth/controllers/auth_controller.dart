@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 // import '../../../core/services/api_service.dart';
 import '../../../core/exceptions/validation_exception.dart';
+import '../../../core/models/user_role.dart';
 import '../../../core/services/network_service.dart';
 import '../../../core/services/secure_service.dart';
 import '../../../core/services/public_service.dart';
@@ -81,6 +82,16 @@ class AuthController extends AsyncNotifier<AuthResponse?> {
           cancelToken: _loginCancelToken,
         );
 
+        if (response.statusCode == 422) {
+          final responseData = response.data is Map
+              ? Map<String, dynamic>.from(response.data as Map)
+              : <String, dynamic>{};
+          final message =
+              responseData['message']?.toString() ??
+              'Data login tidak valid, periksa email/nomor telepon dan password';
+          throw Exception(message);
+        }
+
         final authData = AuthResponse.fromJson(response.data);
 
         // Print token dari response API
@@ -113,22 +124,28 @@ class AuthController extends AsyncNotifier<AuthResponse?> {
           await storage.clearPendingOtpContact();
         }
 
-        Object? mergeError;
         try {
           await ref.read(cartRepositoryProvider).mergeGuestCart();
         } on Object catch (error) {
-          mergeError = CartMergeException(
-            'Login berhasil, tetapi keranjang lokal gagal digabungkan: $error',
+          final details = error is DioException
+              ? error.response?.data?.toString()
+              : error.toString();
+          debugPrint(
+            '[CART_MERGE] Login berhasil, tetapi keranjang lokal gagal '
+            'digabungkan: $details',
           );
         }
 
         if (await storage.getToken() != null) {
           ref
               .read(authProvider.notifier)
-              .login(authData.accessToken, isVerified: authData.isVerified);
+              .login(
+                authData.accessToken,
+                isVerified: authData.isVerified,
+                role: authData.role,
+              );
         }
 
-        if (mergeError != null) throw mergeError;
         return authData;
       } on DioException catch (e) {
         // print('LOGIN ERROR status: ${e.response?.statusCode}');
@@ -260,7 +277,13 @@ class AuthController extends AsyncNotifier<AuthResponse?> {
       final token = previousData?.accessToken;
       if (token != null) {
         await ref.read(secureStorageProvider).clearPendingOtpContact();
-        ref.read(authProvider.notifier).login(token, isVerified: 1);
+        ref
+            .read(authProvider.notifier)
+            .login(
+              token,
+              isVerified: 1,
+              role: previousData?.role ?? UserRole.unknown,
+            );
       }
 
       // print('DEBUG: [VERIFY_OTP] Berhasil diverifikasi.');
@@ -350,6 +373,8 @@ class AuthController extends AsyncNotifier<AuthResponse?> {
           (user['otp_expires_at'] ?? responseData['otp_expires_at'])
               ?.toString();
 
+      final role = AuthResponse.fromJson(responseData).role;
+
       // Simpan access_token + refresh_token ke secure storage agar session
       // tersimpan (sama seperti login).
       // print(
@@ -385,7 +410,7 @@ class AuthController extends AsyncNotifier<AuthResponse?> {
       if (await ref.read(secureStorageProvider).getToken() != null) {
         ref
             .read(authProvider.notifier)
-            .login(accessToken, isVerified: isVerified);
+            .login(accessToken, isVerified: isVerified, role: role);
       }
       // print('DEBUG: [REGISTER] After login');
 

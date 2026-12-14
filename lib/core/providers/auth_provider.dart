@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:dio/dio.dart';
 import '../../modules/auth/models/auth_model.dart';
+import '../models/user_role.dart';
 import '../services/api_service.dart';
 import '../services/secure_service.dart';
 
@@ -10,6 +11,7 @@ class AuthState {
   final int isVerified;
   final bool isLoading;
   final bool loginRequired;
+  final UserRole role;
 
   const AuthState({
     this.isLoggedIn = false,
@@ -17,6 +19,7 @@ class AuthState {
     this.isVerified = 0,
     this.isLoading = false,
     this.loginRequired = false,
+    this.role = UserRole.unknown,
   });
 
   AuthState copyWith({
@@ -25,6 +28,7 @@ class AuthState {
     int? isVerified,
     bool? isLoading,
     bool? loginRequired,
+    UserRole? role,
   }) {
     return AuthState(
       isLoggedIn: isLoggedIn ?? this.isLoggedIn,
@@ -32,6 +36,7 @@ class AuthState {
       isVerified: isVerified ?? this.isVerified,
       isLoading: isLoading ?? this.isLoading,
       loginRequired: loginRequired ?? this.loginRequired,
+      role: role ?? this.role,
     );
   }
 }
@@ -88,6 +93,7 @@ class AuthNotifier extends Notifier<AuthState> {
           isLoggedIn: true,
           token: authResponse.accessToken,
           isVerified: authResponse.isVerified,
+          role: authResponse.role,
           isLoading: false,
         );
       } else {
@@ -99,7 +105,7 @@ class AuthNotifier extends Notifier<AuthState> {
     }
   }
 
-  void login(String token, {int isVerified = 0}) {
+  void login(String token, {int isVerified = 0, UserRole role = UserRole.unknown}) {
     // print(
     //   'DEBUG: [AUTH_NOTIFIER] login called, token=$token, isVerified=$isVerified',
     // );
@@ -107,6 +113,7 @@ class AuthNotifier extends Notifier<AuthState> {
       isLoggedIn: true,
       token: token,
       isVerified: isVerified,
+      role: role,
       isLoading: false,
       loginRequired: false,
     );

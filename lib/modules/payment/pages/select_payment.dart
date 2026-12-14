@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/providers/auth_provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../routes/app_router.dart';
 import '../../../core/widgets/custom_button.dart';
@@ -17,6 +18,10 @@ class SelectPaymentPage extends ConsumerWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final selectedMethod = ref.watch(selectedPaymentMethodProvider);
     final total = ref.watch(paymentAmountProvider);
+    final role = ref.watch(authProvider.select((state) => state.role));
+    final paymentMethods = role.isDistributor
+        ? [efakturPaymentMethod, ...availablePaymentMethods]
+        : availablePaymentMethods;
 
     return Scaffold(
       backgroundColor: isDark ? AppColors.dark : AppColors.background,
@@ -73,7 +78,7 @@ class SelectPaymentPage extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: 8),
-                ...availablePaymentMethods.map(
+                ...paymentMethods.map(
                   (method) => PaymentMethodItem(
                     method: method,
                     isSelected: selectedMethod?.id == method.id,

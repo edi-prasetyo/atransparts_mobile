@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:ming_cute_icons/ming_cute_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_colors.dart';
@@ -20,26 +21,26 @@ class MainNavigation extends ConsumerStatefulWidget {
     _NavTab(
       path: AppRoutes.home,
       label: 'Home',
-      icon: Icons.home_outlined,
-      selectedIcon: Icons.home_rounded,
+      icon: MingCuteIcons.mgc_home_3_line,
+      selectedIcon: MingCuteIcons.mgc_home_3_fill,
     ),
     _NavTab(
       path: AppRoutes.orders,
       label: 'Orders',
-      icon: Icons.receipt_long_outlined,
-      selectedIcon: Icons.receipt_long_rounded,
+      icon: MingCuteIcons.mgc_bill_line,
+      selectedIcon: MingCuteIcons.mgc_bill_fill,
     ),
     _NavTab(
-      path: AppRoutes.cart,
-      label: 'Cart',
-      icon: Icons.shopping_cart_outlined,
-      selectedIcon: Icons.shopping_cart_rounded,
+      path: AppRoutes.promo,
+      label: 'Promo',
+      icon: MingCuteIcons.mgc_tag_line,
+      selectedIcon: MingCuteIcons.mgc_tag_fill,
     ),
     _NavTab(
       path: AppRoutes.profile,
       label: 'Profile',
-      icon: Icons.person_outline_rounded,
-      selectedIcon: Icons.person_rounded,
+      icon: MingCuteIcons.mgc_user_3_line,
+      selectedIcon: MingCuteIcons.mgc_user_3_fill,
     ),
   ];
 

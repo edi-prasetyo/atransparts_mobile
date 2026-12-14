@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/providers/auth_provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../models/product_model.dart';
 
-class ProductPriceSection extends StatelessWidget {
+class ProductPriceSection extends ConsumerWidget {
   final ProductModel product;
 
   const ProductPriceSection({super.key, required this.product});
@@ -20,11 +22,12 @@ class ProductPriceSection extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final role = ref.watch(authProvider.select((state) => state.role));
+    final price = product.priceForRole(role);
     final discount = product.oldPrice != null
-        ? (((product.oldPrice! - product.price) / product.oldPrice!) * 100)
-            .round()
+        ? (((product.oldPrice! - price) / product.oldPrice!) * 100).round()
         : 0;
 
     return Container(
@@ -74,7 +77,7 @@ class ProductPriceSection extends StatelessWidget {
                   const SizedBox(height: 2),
                 ],
                 Text(
-                  _formatPrice(product.price),
+                  _formatPrice(price),
                   style: const TextStyle(
                     fontSize: 24,
                     fontWeight: FontWeight.w800,

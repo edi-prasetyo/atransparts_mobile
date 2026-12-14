@@ -1,46 +1,27 @@
-import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/services/public_service.dart';
 import '../models/category_model.dart';
+import '../repositories/category_repository.dart';
 
-final categoryProvider = FutureProvider.family<CategoryPageData, int>((
-  ref,
-  page,
-) async {
-  final dio = ref.watch(publicProvider);
-  return _fetchCategoryPage(dio, page);
+final categoryPageProvider =
+    FutureProvider.family<CategoryPageResponse, int>((ref, page) async {
+  return ref.read(categoryRepositoryProvider).getCategories(page: page);
 });
 
-final homeCategoriesProvider = FutureProvider<List<SparepartCategory>>((
-  ref,
-) async {
-  final dio = ref.watch(publicProvider);
-  final mainCategories = <SparepartCategory>[];
-  var pageNumber = 1;
+final homeCategoriesProvider = FutureProvider<List<Category>>((ref) async {
+  final repository = ref.read(categoryRepositoryProvider);
+  final categories = <Category>[];
+  var page = 1;
   var hasNextPage = true;
 
-  while (mainCategories.length < 5 && hasNextPage) {
-    final page = await _fetchCategoryPage(dio, pageNumber);
-    mainCategories.addAll(
-      page.categories.where((category) => category.parentId == null),
+  while (categories.length < 5 && hasNextPage) {
+    final response = await repository.getCategories(page: page);
+    categories.addAll(
+      response.data.where((category) => category.parentId == null),
     );
-    hasNextPage = page.hasNextPage;
-    pageNumber = page.currentPage + 1;
+    hasNextPage = response.hasNextPage;
+    page += 1;
   }
 
-  return mainCategories.take(5).toList();
+  return categories.take(5).toList();
 });
-
-Future<CategoryPageData> _fetchCategoryPage(Dio dio, int page) async {
-  final response = await dio.get(
-    '/sparepart-categories',
-    queryParameters: {'page': page},
-  );
-  final responseData = response.data;
-  if (responseData is! Map) {
-    throw const FormatException('Format data kategori tidak valid.');
-  }
-
-  return CategoryPageData.fromJson(Map<String, dynamic>.from(responseData));
-}

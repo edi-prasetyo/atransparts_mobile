@@ -116,7 +116,7 @@ class CartItemWidget extends StatelessWidget {
                     borderRadius: BorderRadius.circular(5),
                   ),
                   child: Text(
-                    item.product.brand,
+                    item.product.brandName,
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 9,

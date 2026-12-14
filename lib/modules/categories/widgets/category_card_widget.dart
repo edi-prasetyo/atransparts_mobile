@@ -4,7 +4,7 @@ import '../../../core/theme/app_colors.dart';
 import '../models/category_model.dart';
 
 class CategoryCardWidget extends StatelessWidget {
-  final SparepartCategory category;
+  final Category category;
   final VoidCallback? onTap;
   final bool isExpanded;
 
@@ -86,7 +86,7 @@ class CategoryCardWidget extends StatelessWidget {
                     const SizedBox(height: 6),
                     Text(
                       '${category.childrenCount} subkategori'
-                      '  ·  ${category.sparepartsCount} produk',
+                      '  ·  ${category.productsCount} produk',
                       style: const TextStyle(
                         fontSize: 12,
                         color: AppColors.muted,

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:atransparts/core/providers/auth_provider.dart';
+import 'package:atransparts/core/services/network_service.dart';
 import 'package:atransparts/core/services/public_service.dart';
 import 'package:atransparts/core/services/secure_service.dart';
 import 'package:atransparts/modules/carts/repositories/cart_repository.dart';
@@ -59,7 +60,13 @@ void main() {
   });
 
   test('does not log in when the API returns a validation error', () async {
-    final dio = Dio(BaseOptions(baseUrl: 'https://example.test'));
+    final dio = Dio(
+      BaseOptions(
+        baseUrl: 'https://example.test',
+        validateStatus: (status) =>
+            status != null && status >= 200 && status < 300 || status == 422,
+      ),
+    );
     dio.httpClientAdapter = _StaticAdapter(
       (_) => _jsonResponse({
         'message': 'The email field is required.',
@@ -83,9 +90,81 @@ void main() {
         .login('user@example.test', 'password');
 
     expect(container.read(authControllerProvider).hasError, isTrue);
+    expect(
+      container.read(authControllerProvider).error.toString(),
+      contains('The email field is required.'),
+    );
     expect(container.read(authProvider).isLoggedIn, isFalse);
   });
+
+  test(
+    'login succeeds when guest cart merge returns validation error',
+    () async {
+      final loginDio = Dio(BaseOptions(baseUrl: 'https://example.test'));
+      loginDio.httpClientAdapter = _StaticAdapter((options) {
+        if (options.path.endsWith('/login')) {
+          return _jsonResponse({
+            'access_token': 'login-access',
+            'refresh_token': 'login-refresh',
+            'expires_in': 3600,
+            'is_verified': 1,
+            'user': {'is_verified': 1, 'email': 'user@example.test'},
+          });
+        }
+        return _jsonResponse({});
+      });
+
+      final cartDio = Dio(BaseOptions(baseUrl: 'https://example.test'));
+      cartDio.httpClientAdapter = _StaticAdapter(
+        (_) => _jsonResponse({
+          'message': 'The given data was invalid.',
+          'errors': {
+            'items': ['The items field is invalid.'],
+          },
+        }, statusCode: 422),
+      );
+
+      final cartStore = _MemoryCartStore()
+        ..items = [
+          {
+            'sparepart_id': 10,
+            'qty': 1,
+            'vehicle_model_id': null,
+            'local_key': 'local:10:none',
+            'product': _productJson(),
+          },
+        ];
+      final container = ProviderContainer(
+        overrides: [
+          publicProvider.overrideWithValue(loginDio),
+          dioProvider.overrideWithValue(cartDio),
+          secureStorageProvider.overrideWithValue(_FakeSecureService()),
+          cartLocalStoreProvider.overrideWithValue(cartStore),
+        ],
+      );
+      addTearDown(container.dispose);
+      await container.read(authControllerProvider.future);
+
+      await container
+          .read(authControllerProvider.notifier)
+          .login('user@example.test', 'password');
+
+      expect(container.read(authControllerProvider).hasError, isFalse);
+      expect(
+        container.read(authControllerProvider).asData?.value?.accessToken,
+        'login-access',
+      );
+      expect(container.read(authProvider).isLoggedIn, isTrue);
+      expect(cartStore.items, hasLength(1));
+    },
+  );
 }
+
+Map<String, dynamic> _productJson() => {
+  'id': 10,
+  'name': 'Sparepart test',
+  'price': 1000,
+};
 
 Map<String, dynamic> _requestBody(RequestOptions options) {
   final data = options.data;
@@ -153,12 +232,16 @@ class _FakeSecureService extends SecureService {
 }
 
 class _MemoryCartStore implements CartLocalStore {
-  @override
-  Future<void> clear() async {}
+  List<Map<String, dynamic>> items = [];
 
   @override
-  Future<List<Map<String, dynamic>>> readItems() async => [];
+  Future<void> clear() async => items.clear();
 
   @override
-  Future<void> writeItems(List<Map<String, dynamic>> items) async {}
+  Future<List<Map<String, dynamic>>> readItems() async => items;
+
+  @override
+  Future<void> writeItems(List<Map<String, dynamic>> items) async {
+    this.items = items;
+  }
 }

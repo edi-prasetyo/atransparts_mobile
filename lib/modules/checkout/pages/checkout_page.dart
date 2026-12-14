@@ -4,11 +4,15 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../routes/app_router.dart';
+import '../../profile/controllers/address_controller.dart';
+import '../../profile/models/address_model.dart';
+import '../../profile/pages/addresses/address_page.dart';
 import '../controllers/checkout_controller.dart';
 import '../models/checkout_model.dart';
 import '../widgets/checkout_address_widget.dart';
 import '../widgets/checkout_bottom_bar.dart';
 import '../widgets/checkout_item_widget.dart';
+import '../widgets/checkout_role_section.dart';
 import '../widgets/checkout_summary_widget.dart';
 
 class CheckoutPage extends ConsumerWidget {
@@ -25,13 +29,24 @@ class CheckoutPage extends ConsumerWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final checkoutItems = ref.watch(checkoutItemsProvider);
     final summary = ref.watch(checkoutSummaryProvider);
-    final address = ref.watch(checkoutAddressProvider);
+    final manualAddress = ref.watch(checkoutAddressProvider);
+    final savedAddressesAsync = ref.watch(addressListProvider);
+    final savedAddresses = savedAddressesAsync.valueOrNull;
+    final address =
+        manualAddress ??
+        (savedAddresses == null ? null : _defaultSavedAddress(savedAddresses));
 
     return Scaffold(
       backgroundColor: isDark ? AppColors.dark : AppColors.background,
       appBar: AppBar(
         leading: IconButton(
-          onPressed: () => context.pop(),
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go(AppRoutes.cart);
+            }
+          },
           icon: const Icon(Icons.arrow_back_ios_rounded, size: 20),
         ),
         title: const Text(
@@ -48,7 +63,7 @@ class CheckoutPage extends ConsumerWidget {
                 CheckoutAddressWidget(
                   address: address,
                   onEdit: () {
-                    _showAddressModal(context, ref);
+                    _showAddressSheet(context, ref);
                   },
                 ),
                 const SizedBox(height: 16),
@@ -61,9 +76,7 @@ class CheckoutPage extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: 8),
-                ...checkoutItems.map(
-                  (item) => CheckoutItemWidget(item: item),
-                ),
+                ...checkoutItems.map((item) => CheckoutItemWidget(item: item)),
                 const SizedBox(height: 16),
                 Text(
                   'Ringkasan Pembayaran',
@@ -75,6 +88,8 @@ class CheckoutPage extends ConsumerWidget {
                 ),
                 const SizedBox(height: 8),
                 CheckoutSummaryWidget(summary: summary),
+                const SizedBox(height: 16),
+                const CheckoutRoleSection(),
                 const SizedBox(height: 24),
               ],
             ),
@@ -83,7 +98,10 @@ class CheckoutPage extends ConsumerWidget {
             totalPrice: summary.total,
             onCheckout: () {
               if (address == null) {
-                _showMessage(context, 'Tambahkan alamat pengiriman terlebih dahulu');
+                _showMessage(
+                  context,
+                  'Tambahkan alamat pengiriman terlebih dahulu',
+                );
                 return;
               }
               context.push(AppRoutes.selectPayment);
@@ -94,149 +112,34 @@ class CheckoutPage extends ConsumerWidget {
     );
   }
 
-  void _showAddressModal(BuildContext context, WidgetRef ref) {
-    final recipientController = TextEditingController();
-    final phoneController = TextEditingController();
-    final addressController = TextEditingController();
-    final cityController = TextEditingController();
-    final provinceController = TextEditingController();
-    final postalController = TextEditingController();
+  CheckoutAddress? _defaultSavedAddress(List<AddressModel> addresses) {
+    if (addresses.isEmpty) return null;
+    final defaultAddresses = addresses.where((address) => address.isDefault);
+    final selectedAddress = defaultAddresses.isNotEmpty
+        ? defaultAddresses.first
+        : addresses.first;
+    return CheckoutAddress.fromSavedAddress(selectedAddress);
+  }
 
-    final existingAddress = ref.read(checkoutAddressProvider);
-    if (existingAddress != null) {
-      recipientController.text = existingAddress.recipientName;
-      phoneController.text = existingAddress.phoneNumber;
-      addressController.text = existingAddress.address;
-      cityController.text = existingAddress.city;
-      provinceController.text = existingAddress.province;
-      postalController.text = existingAddress.postalCode;
-    }
-
-    showModalBottomSheet(
+  Future<void> _showAddressSheet(BuildContext context, WidgetRef ref) async {
+    final selectedAddress = await showModalBottomSheet<AddressModel>(
       context: context,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (context) => Padding(
-        padding: EdgeInsets.fromLTRB(
-          16,
-          16,
-          16,
-          MediaQuery.of(context).viewInsets.bottom + 16,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              existingAddress == null ? 'Tambah Alamat' : 'Ubah Alamat',
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: recipientController,
-              decoration: const InputDecoration(
-                labelText: 'Nama Penerima',
-                hintText: 'Masukkan nama penerima',
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: phoneController,
-              keyboardType: TextInputType.phone,
-              decoration: const InputDecoration(
-                labelText: 'Nomor Telepon',
-                hintText: 'Masukkan nomor telepon',
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: addressController,
-              maxLines: 2,
-              decoration: const InputDecoration(
-                labelText: 'Alamat',
-                hintText: 'Masukkan alamat lengkap',
-              ),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  flex: 2,
-                  child: TextField(
-                    controller: cityController,
-                    decoration: const InputDecoration(
-                      labelText: 'Kota',
-                      hintText: 'Kota',
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  flex: 2,
-                  child: TextField(
-                    controller: provinceController,
-                    decoration: const InputDecoration(
-                      labelText: 'Provinsi',
-                      hintText: 'Provinsi',
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: postalController,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'Kode Pos',
-                hintText: 'Kode pos',
-              ),
-            ),
-            const SizedBox(height: 20),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed: () {
-                  if (recipientController.text.isEmpty ||
-                      phoneController.text.isEmpty ||
-                      addressController.text.isEmpty ||
-                      cityController.text.isEmpty ||
-                      provinceController.text.isEmpty) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Lengkapi semua field alamat'),
-                        behavior: SnackBarBehavior.floating,
-                      ),
-                    );
-                    return;
-                  }
-
-                  final newAddress = CheckoutAddress(
-                    recipientName: recipientController.text,
-                    phoneNumber: phoneController.text,
-                    address: addressController.text,
-                    city: cityController.text,
-                    province: provinceController.text,
-                    postalCode: postalController.text,
-                  );
-
-                  ref.read(checkoutAddressProvider.notifier).state = newAddress;
-                  Navigator.pop(context);
-                },
-                child: const Text(
-                  'Simpan Alamat',
-                  style: TextStyle(fontWeight: FontWeight.w600),
-                ),
-              ),
-            ),
-          ],
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => SizedBox(
+        height: MediaQuery.sizeOf(sheetContext).height,
+        child: AddressPage(
+          onAddressSelected: (address) {
+            Navigator.of(sheetContext).pop(address);
+          },
         ),
       ),
     );
+
+    if (selectedAddress != null) {
+      ref.read(checkoutAddressProvider.notifier).state =
+          CheckoutAddress.fromSavedAddress(selectedAddress);
+    }
   }
 }
