@@ -99,14 +99,34 @@ class CartRepository {
   Future<CartSnapshot> addItem(
     ProductModel product, {
     int quantity = 1,
-    int? vehicleModelId,
+    int? variantId,
+    List<String>? options,
   }) async {
-    if (quantity <= 0) {
+    if (quantity <= 0 || quantity > 999) {
       throw ArgumentError.value(
         quantity,
         'quantity',
-        'Must be greater than 0.',
+        'Must be between 1 and 999.',
       );
+    }
+
+    if (options != null) {
+      if (options.length > 20) {
+        throw ArgumentError.value(
+          options,
+          'options',
+          'Maksimal 20 opsi.',
+        );
+      }
+      for (final o in options) {
+        if (o.length > 255) {
+          throw ArgumentError.value(
+            o,
+            'options',
+            'Setiap opsi maksimal 255 karakter.',
+          );
+        }
+      }
     }
 
     if (!await _isLoggedIn()) {
@@ -114,19 +134,22 @@ class CartRepository {
       final index = items.indexWhere(
         (item) =>
             item.product.id == product.id &&
-            item.vehicleModelId == vehicleModelId,
+            item.variantId == variantId &&
+            _optionsEqual(item.options, options),
       );
       if (index >= 0) {
         items[index] = items[index].copyWith(
           quantity: items[index].quantity + quantity,
+          options: options,
         );
       } else {
         items.add(
           CartItem(
-            key: _localKey(product.id, vehicleModelId),
+            key: _localKey(product.id, variantId),
             product: product,
             quantity: quantity,
-            vehicleModelId: vehicleModelId,
+            variantId: variantId,
+            options: options,
           ),
         );
       }
@@ -137,9 +160,10 @@ class CartRepository {
     await _dio.post(
       '/cart/items',
       data: {
-        'sparepart_id': product.id,
+        'product_id': product.id,
         'qty': quantity,
-        'vehicle_model_id': ?vehicleModelId,
+        if (variantId != null) 'product_variant_id': variantId,
+        if (options != null) 'options': options,
       },
     );
     return getCart();
@@ -198,9 +222,11 @@ class CartRepository {
         'items': items
             .map(
               (item) => {
-                'sparepart_id': item.product.id,
+                'product_id': item.product.id,
                 'qty': item.quantity,
-                'vehicle_model_id': ?item.vehicleModelId,
+                if (item.variantId != null)
+                  'product_variant_id': item.variantId,
+                if (item.options != null) 'options': item.options,
               },
             )
             .toList(),
@@ -229,6 +255,15 @@ class CartRepository {
   Future<void> _writeGuestItems(List<CartItem> items) =>
       _localStore.writeItems(items.map((item) => item.toGuestJson()).toList());
 
-  String _localKey(int sparepartId, int? vehicleModelId) =>
-      'local:$sparepartId:${vehicleModelId ?? 'none'}';
+  String _localKey(int sparepartId, int? variantId) =>
+      'local:$sparepartId:${variantId ?? 'none'}';
+
+  bool _optionsEqual(List<String>? a, List<String>? b) {
+    if (a == null && b == null) return true;
+    if (a == null || b == null || a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
 }

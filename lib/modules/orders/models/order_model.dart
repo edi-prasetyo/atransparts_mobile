@@ -1,9 +1,4 @@
-enum OrderStatus {
-  pending,
-  delivered,
-  finished,
-  cancelled,
-}
+enum OrderStatus { pending, delivered, finished, cancelled }
 
 class OrderItem {
   final int productId;
@@ -14,7 +9,7 @@ class OrderItem {
   final int quantity;
   final int subtotal;
 
-  OrderItem({
+  const OrderItem({
     required this.productId,
     required this.productName,
     required this.brand,
@@ -26,34 +21,75 @@ class OrderItem {
 
   factory OrderItem.fromJson(Map<String, dynamic> json) {
     return OrderItem(
-      productId: json['product_id'] as int,
-      productName: json['product_name'] as String,
-      brand: json['brand'] as String,
-      imageUrl: json['image_url'] as String,
-      price: json['price'] as int,
-      quantity: json['quantity'] as int,
-      subtotal: json['subtotal'] as int,
+      productId: _toInt(json['product_id']) ?? 0,
+      productName:
+          json['product_name_snapshot']?.toString() ??
+          json['product_name']?.toString() ??
+          '',
+      brand: json['brand']?.toString() ?? '',
+      imageUrl: json['image_url']?.toString() ?? '',
+      price: _toInt(json['unit_price']) ?? _toInt(json['price']) ?? 0,
+      quantity: _toInt(json['qty']) ?? _toInt(json['quantity']) ?? 0,
+      subtotal: _toInt(json['line_total']) ?? _toInt(json['subtotal']) ?? 0,
     );
   }
 
-  Map<String, dynamic> toJson() {
-    return {
-      'product_id': productId,
-      'product_name': productName,
-      'brand': brand,
-      'image_url': imageUrl,
-      'price': price,
-      'quantity': quantity,
-      'subtotal': subtotal,
-    };
+  static int? _toInt(Object? value) {
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    if (value is String) return int.tryParse(value);
+    return null;
+  }
+}
+
+class MerchantOrderSummary {
+  final int id;
+  final String merchantOrderNumber;
+  final String status;
+  final String merchantName;
+  final int subtotal;
+  final int shippingCost;
+
+  const MerchantOrderSummary({
+    required this.id,
+    required this.merchantOrderNumber,
+    required this.status,
+    required this.merchantName,
+    required this.subtotal,
+    required this.shippingCost,
+  });
+
+  factory MerchantOrderSummary.fromJson(Map<String, dynamic> json) {
+    final merchant = json['merchant'];
+    final merchantMap = merchant is Map
+        ? Map<String, dynamic>.from(merchant)
+        : const <String, dynamic>{};
+
+    return MerchantOrderSummary(
+      id: _toInt(json['id']) ?? 0,
+      merchantOrderNumber: json['merchant_order_number']?.toString() ?? '',
+      status: json['status']?.toString() ?? '',
+      merchantName: merchantMap['shop_name']?.toString() ?? '',
+      subtotal: _toInt(json['subtotal']) ?? 0,
+      shippingCost: _toInt(json['shipping_cost']) ?? 0,
+    );
+  }
+
+  static int? _toInt(Object? value) {
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    if (value is String) return int.tryParse(value);
+    return null;
   }
 }
 
 class OrderModel {
   final int id;
+  final int? paymentId;
   final String orderNumber;
   final OrderStatus status;
   final List<OrderItem> items;
+  final List<MerchantOrderSummary> merchantOrders;
   final int subtotal;
   final int shippingCost;
   final int adminFee;
@@ -67,11 +103,13 @@ class OrderModel {
   final DateTime? shippedAt;
   final DateTime? deliveredAt;
 
-  OrderModel({
+  const OrderModel({
     required this.id,
+    this.paymentId,
     required this.orderNumber,
     required this.status,
     required this.items,
+    required this.merchantOrders,
     required this.subtotal,
     required this.shippingCost,
     required this.adminFee,
@@ -100,46 +138,113 @@ class OrderModel {
   }
 
   factory OrderModel.fromJson(Map<String, dynamic> json) {
+    final address = json['customer_address'];
+    final addressMap = address is Map
+        ? Map<String, dynamic>.from(address)
+        : const <String, dynamic>{};
+    final rawMerchantOrders = json['merchant_orders'];
+    final rawPayments = json['payments'];
+    Map<String, dynamic>? payment;
+    if (rawPayments is List) {
+      for (final item in rawPayments) {
+        if (item is Map) {
+          payment = Map<String, dynamic>.from(item);
+          break;
+        }
+      }
+    }
+    final paymentMap = payment ?? const <String, dynamic>{};
+    final rawItems = json['items'];
+
+    final items = rawItems is List
+        ? rawItems
+              .whereType<Map>()
+              .map(
+                (item) => OrderItem.fromJson(Map<String, dynamic>.from(item)),
+              )
+              .toList()
+        : <OrderItem>[];
+    final merchantOrders = rawMerchantOrders is List
+        ? rawMerchantOrders
+              .whereType<Map>()
+              .map(
+                (item) => MerchantOrderSummary.fromJson(
+                  Map<String, dynamic>.from(item),
+                ),
+              )
+              .toList()
+        : <MerchantOrderSummary>[];
+
+    final voucher = _toInt(json['voucher_discount_amount']) ?? 0;
+    final pointDiscount = _toInt(json['point_discount_amount']) ?? 0;
+
     return OrderModel(
-      id: json['id'] as int,
-      orderNumber: json['order_number'] as String,
-      status: OrderStatus.values.byName(json['status'] as String),
-      items: (json['items'] as List)
-          .map((e) => OrderItem.fromJson(e))
-          .toList(),
-      subtotal: json['subtotal'] as int,
-      shippingCost: json['shipping_cost'] as int,
-      adminFee: json['admin_fee'] as int,
-      discount: json['discount'] as int,
-      total: json['total'] as int,
-      paymentMethod: json['payment_method'] as String,
-      paymentVaNumber: json['payment_va_number'] as String?,
-      shippingAddress: json['shipping_address'] as String,
-      createdAt: DateTime.parse(json['created_at'] as String),
-      paidAt: json['paid_at'] != null ? DateTime.parse(json['paid_at']) : null,
-      shippedAt: json['shipped_at'] != null ? DateTime.parse(json['shipped_at']) : null,
-      deliveredAt: json['delivered_at'] != null ? DateTime.parse(json['delivered_at']) : null,
+      id: _toInt(json['id']) ?? 0,
+      paymentId: _toInt(paymentMap['id']),
+      orderNumber: json['order_number']?.toString() ?? '',
+      status: _statusFromApi(json['status']?.toString()),
+      items: items,
+      merchantOrders: merchantOrders,
+      subtotal: _toInt(json['subtotal']) ?? 0,
+      shippingCost: _toInt(json['shipping_cost']) ?? 0,
+      adminFee: 0,
+      discount: voucher + pointDiscount,
+      total: _toInt(json['grand_total']) ?? 0,
+      paymentMethod: _paymentMethodName(paymentMap),
+      paymentVaNumber: paymentMap['va_number']?.toString(),
+      shippingAddress: addressMap['address_detail']?.toString() ?? '',
+      createdAt:
+          _toDateTime(json['created_at']) ??
+          DateTime.fromMillisecondsSinceEpoch(0),
+      paidAt: _toDateTime(json['paid_at']),
+      shippedAt: _toDateTime(json['shipped_at']),
+      deliveredAt: _toDateTime(json['completed_at']),
     );
   }
 
-  Map<String, dynamic> toJson() {
-    return {
-      'id': id,
-      'order_number': orderNumber,
-      'status': status.name,
-      'items': items.map((e) => e.toJson()).toList(),
-      'subtotal': subtotal,
-      'shipping_cost': shippingCost,
-      'admin_fee': adminFee,
-      'discount': discount,
-      'total': total,
-      'payment_method': paymentMethod,
-      'payment_va_number': paymentVaNumber,
-      'shipping_address': shippingAddress,
-      'created_at': createdAt.toIso8601String(),
-      'paid_at': paidAt?.toIso8601String(),
-      'shipped_at': shippedAt?.toIso8601String(),
-      'delivered_at': deliveredAt?.toIso8601String(),
-    };
+  static OrderStatus _statusFromApi(String? status) {
+    switch (status) {
+      case 'pending_payment':
+      case 'pending':
+        return OrderStatus.pending;
+      case 'shipped':
+      case 'delivered':
+      case 'in_transit':
+        return OrderStatus.delivered;
+      case 'completed':
+      case 'finished':
+        return OrderStatus.finished;
+      case 'cancelled':
+      case 'failed':
+      case 'expired':
+        return OrderStatus.cancelled;
+      default:
+        return OrderStatus.pending;
+    }
+  }
+
+  static String _paymentMethodName(Map<String, dynamic> payment) {
+    final channel = (payment['bank_name'] ?? payment['payment_channel'])
+        ?.toString()
+        .trim();
+    final type = payment['payment_type']?.toString();
+    if (type == 'bank_transfer' && channel != null && channel.isNotEmpty) {
+      return '${channel.toUpperCase()} Virtual Account';
+    }
+    if (type == 'qris') return 'QRIS';
+    if (channel != null && channel.isNotEmpty) return channel;
+    return type?.isNotEmpty == true ? type! : 'Belum dipilih';
+  }
+
+  static int? _toInt(Object? value) {
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    if (value is String) return int.tryParse(value);
+    return null;
+  }
+
+  static DateTime? _toDateTime(Object? value) {
+    if (value is! String || value.isEmpty) return null;
+    return DateTime.tryParse(value);
   }
 }

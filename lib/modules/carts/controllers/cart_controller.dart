@@ -63,13 +63,15 @@ class CartNotifier extends StateNotifier<CartState> {
   Future<bool> addItem(
     ProductModel product, {
     int quantity = 1,
-    int? vehicleModelId,
+    int? variantId,
+    List<String>? options,
   }) async {
     return _runMutation(
       () => _repository.addItem(
         product,
         quantity: quantity,
-        vehicleModelId: vehicleModelId,
+        variantId: variantId,
+        options: options,
       ),
     );
   }

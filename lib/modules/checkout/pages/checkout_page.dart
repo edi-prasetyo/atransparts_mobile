@@ -104,6 +104,7 @@ class CheckoutPage extends ConsumerWidget {
                 );
                 return;
               }
+              ref.read(checkoutAddressProvider.notifier).state = address;
               context.push(AppRoutes.selectPayment);
             },
           ),

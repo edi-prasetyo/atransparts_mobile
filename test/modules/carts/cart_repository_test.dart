@@ -22,14 +22,14 @@ void main() {
     final cart = await repository.addItem(
       _product(),
       quantity: 2,
-      vehicleModelId: 5,
+      variantId: 5,
     );
 
     expect(requestCount, 0);
     expect(cart.count, 2);
-    expect(store.items.single['sparepart_id'], 10);
+    expect(store.items.single['product_id'], 10);
     expect(store.items.single['qty'], 2);
-    expect(store.items.single['vehicle_model_id'], 5);
+    expect(store.items.single['product_variant_id'], 5);
   });
 
   test(
@@ -38,9 +38,9 @@ void main() {
       final store = _MemoryCartStore()
         ..items = [
           {
-            'sparepart_id': 10,
+            'product_id': 10,
             'qty': 2,
-            'vehicle_model_id': 5,
+            'product_variant_id': 5,
             'local_key': 'local:10:5',
             'product': _product().toJson(),
           },
@@ -55,9 +55,9 @@ void main() {
             'data': [
               {
                 'key': 'db:123',
-                'sparepart_id': 10,
+                'product_id': 10,
                 'qty': 2,
-                'vehicle_model_id': 5,
+                'product_variant_id': 5,
                 'subtotal': 2000,
                 'sparepart': {
                   'id': 10,
@@ -76,7 +76,7 @@ void main() {
 
       expect(requestBody, {
         'items': [
-          {'sparepart_id': 10, 'qty': 2, 'vehicle_model_id': 5},
+          {'product_id': 10, 'qty': 2, 'product_variant_id': 5},
         ],
       });
       expect(cart.items.single.key, 'db:123');
@@ -90,11 +90,15 @@ void main() {
     'authenticated cart mutations use API keys and refresh from GET',
     () async {
       final requests = <String>[];
+      Map<String, dynamic>? addRequestBody;
       final repository = _repository(
         store: _MemoryCartStore(),
         secureStorage: _FakeSecureService(token: 'access'),
         dio: _dio((options) {
           requests.add('${options.method} ${options.path}');
+          if (options.method == 'POST') {
+            addRequestBody = _requestBody(options);
+          }
           if (options.method == 'GET') return _cartResponse();
           return _jsonResponse({'message': 'ok'});
         }),
@@ -112,6 +116,7 @@ void main() {
         'DELETE /cart/items/db%3A123',
         'GET /cart',
       ]);
+      expect(addRequestBody, {'product_id': 10, 'qty': 2});
     },
   );
 
@@ -136,9 +141,9 @@ void main() {
     final store = _MemoryCartStore()
       ..items = [
         {
-          'sparepart_id': 10,
+          'product_id': 10,
           'qty': 1,
-          'vehicle_model_id': null,
+          'product_variant_id': null,
           'local_key': 'local:10:none',
           'product': _product().toJson(),
         },

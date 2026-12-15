@@ -312,7 +312,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.pay,
         name: 'pay',
-        builder: (context, state) => const PayPage(),
+        builder: (context, state) {
+          final paymentId =
+              int.tryParse(state.uri.queryParameters['id'] ?? '') ?? 0;
+          return PayPage(paymentId: paymentId);
+        },
       ),
 
       GoRoute(

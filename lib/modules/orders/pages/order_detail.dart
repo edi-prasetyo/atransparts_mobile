@@ -42,7 +42,27 @@ class OrderDetailPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final order = ref.watch(orderDetailProvider(orderId));
+    final orderAsync = ref.watch(orderDetailProvider(orderId));
+
+    if (orderAsync.isLoading) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Detail Pesanan')),
+        body: const Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (orderAsync.hasError) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Detail Pesanan')),
+        body: Center(
+          child: FilledButton(
+            onPressed: () => ref.invalidate(orderDetailProvider(orderId)),
+            child: const Text('Coba Lagi'),
+          ),
+        ),
+      );
+    }
+
+    final order = orderAsync.valueOrNull;
 
     if (order == null) {
       return Scaffold(
@@ -106,9 +126,14 @@ class OrderDetailPage extends ConsumerWidget {
                       ),
                     ),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
                       decoration: BoxDecoration(
-                        color: _getStatusColor(order.status).withValues(alpha: 0.1),
+                        color: _getStatusColor(
+                          order.status,
+                        ).withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
@@ -159,9 +184,7 @@ class OrderDetailPage extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: 12),
-                ...order.items.map(
-                  (item) => OrderDetailItemWidget(item: item),
-                ),
+                ...order.items.map((item) => OrderDetailItemWidget(item: item)),
               ],
             ),
           ),
@@ -214,7 +237,11 @@ class OrderDetailPage extends ConsumerWidget {
               children: [
                 _buildRow('Subtotal', _formatPrice(order.subtotal), isDark),
                 const SizedBox(height: 8),
-                _buildRow('Ongkos Kirim', _formatPrice(order.shippingCost), isDark),
+                _buildRow(
+                  'Ongkos Kirim',
+                  _formatPrice(order.shippingCost),
+                  isDark,
+                ),
                 const SizedBox(height: 8),
                 _buildRow('Biaya Admin', _formatPrice(order.adminFee), isDark),
                 const SizedBox(height: 8),
@@ -222,7 +249,9 @@ class OrderDetailPage extends ConsumerWidget {
                 const SizedBox(height: 12),
                 Container(
                   height: 1,
-                  color: isDark ? AppColors.muted.withValues(alpha: 0.2) : AppColors.divider,
+                  color: isDark
+                      ? AppColors.muted.withValues(alpha: 0.2)
+                      : AppColors.divider,
                 ),
                 const SizedBox(height: 12),
                 Row(
@@ -253,9 +282,9 @@ class OrderDetailPage extends ConsumerWidget {
             const SizedBox(height: 16),
             CustomButton(
               text: 'Bayar Sekarang',
-              onPressed: () {
-                context.push('/pay');
-              },
+              onPressed: order.paymentId == null
+                  ? null
+                  : () => context.push('/pay?id=${order.paymentId}'),
             ),
           ],
           if (order.status == OrderStatus.delivered) ...[
@@ -298,8 +327,18 @@ class OrderDetailPage extends ConsumerWidget {
 
   String _formatDateTime(DateTime dateTime) {
     final months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
-      'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'Mei',
+      'Jun',
+      'Jul',
+      'Agu',
+      'Sep',
+      'Okt',
+      'Nov',
+      'Des',
     ];
     final hour = dateTime.hour.toString().padLeft(2, '0');
     final minute = dateTime.minute.toString().padLeft(2, '0');

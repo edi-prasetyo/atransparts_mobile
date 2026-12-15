@@ -13,7 +13,9 @@ import '../widgets/payment_instructions_widget.dart';
 import '../widgets/payment_timer_widget.dart';
 
 class PayPage extends ConsumerWidget {
-  const PayPage({super.key});
+  const PayPage({super.key, required this.paymentId});
+
+  final int paymentId;
 
   void _showMessage(BuildContext context, String message) {
     ScaffoldMessenger.of(context).showSnackBar(
@@ -24,44 +26,58 @@ class PayPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final paymentDetail = ref.watch(paymentDetailProvider);
+    final detailAsync = ref.watch(paymentDetailProvider(paymentId));
 
-    if (paymentDetail == null) {
-      return Scaffold(
+    return detailAsync.when(
+      loading: () => Scaffold(
+        backgroundColor: isDark ? AppColors.dark : AppColors.background,
+        appBar: AppBar(title: const Text('Pembayaran')),
+        body: const Center(child: CircularProgressIndicator()),
+      ),
+      error: (error, _) => Scaffold(
+        backgroundColor: isDark ? AppColors.dark : AppColors.background,
         appBar: AppBar(title: const Text('Pembayaran')),
         body: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.error_outline_rounded,
-                size: 48,
-                color: AppColors.muted,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Metode pembayaran tidak ditemukan',
-                style: TextStyle(
-                  fontSize: 14,
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.error_outline_rounded,
+                  size: 48,
                   color: isDark ? AppColors.muted : Colors.grey[600],
                 ),
-              ),
-              const SizedBox(height: 16),
-              FilledButton(
-                onPressed: () => context.go(AppRoutes.products),
-                child: const Text('Kembali Belanja'),
-              ),
-            ],
+                const SizedBox(height: 8),
+                Text(
+                  'Detail pembayaran gagal dimuat.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: isDark ? AppColors.muted : Colors.grey[600],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: () =>
+                      ref.invalidate(paymentDetailProvider(paymentId)),
+                  child: const Text('Coba Lagi'),
+                ),
+              ],
+            ),
           ),
         ),
-      );
-    }
-
-    final isVa = paymentDetail.paymentMethodId.contains('_va');
-    final method = availablePaymentMethods.firstWhere(
-      (m) => m.id == paymentDetail.paymentMethodId,
+      ),
+      data: (detail) => _buildPage(context, ref, isDark, detail),
     );
+  }
 
+  Widget _buildPage(
+    BuildContext context,
+    WidgetRef ref,
+    bool isDark,
+    PaymentDetail detail,
+  ) {
     return Scaffold(
       backgroundColor: isDark ? AppColors.dark : AppColors.background,
       appBar: AppBar(
@@ -80,210 +96,162 @@ class PayPage extends ConsumerWidget {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
               children: [
-                PaymentTimerWidget(
-                  expiredAt: paymentDetail.expiredAt,
-                  onExpired: () {
-                    _showMessage(context, 'Waktu pembayaran telah habis');
-                  },
-                ),
-                const SizedBox(height: 16),
-                if (isVa) ...[
-                  PaymentDetailCard(
-                    vaNumber: paymentDetail.vaNumber!,
-                    totalAmount: paymentDetail.totalAmount,
-                    onCopy: () {
-                      Clipboard.setData(
-                        ClipboardData(text: paymentDetail.vaNumber!),
-                      );
-                      _showMessage(context, 'Nomor VA disalin');
+                if (detail.expiredAt != null)
+                  PaymentTimerWidget(
+                    expiredAt: detail.expiredAt!,
+                    onExpired: () {
+                      _showMessage(context, 'Waktu pembayaran telah habis');
                     },
                   ),
-                ] else ...[
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: isDark ? AppColors.cardDark : AppColors.surface,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Kode Pembayaran',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: isDark ? AppColors.muted : Colors.grey[600],
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                paymentDetail.billCode!,
-                                style: TextStyle(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 1.2,
-                                  color: isDark ? Colors.white : AppColors.ink,
-                                ),
-                              ),
-                            ),
-                            InkWell(
-                              onTap: () {
-                                Clipboard.setData(
-                                  ClipboardData(text: paymentDetail.billCode!),
-                                );
-                                _showMessage(context, 'Kode pembayaran disalin');
-                              },
-                              borderRadius: BorderRadius.circular(8),
-                              child: Container(
-                                padding: const EdgeInsets.all(8),
-                                decoration: BoxDecoration(
-                                  color: AppColors.primary.withValues(alpha: 0.1),
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: const Icon(
-                                  Icons.copy_rounded,
-                                  size: 20,
-                                  color: AppColors.primary,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        Container(
-                          height: 1,
-                          color: isDark
-                              ? AppColors.muted.withValues(alpha: 0.2)
-                              : AppColors.divider,
-                        ),
-                        const SizedBox(height: 12),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              'Metode',
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: isDark
-                                    ? AppColors.muted
-                                    : Colors.grey[600],
-                              ),
-                            ),
-                            Row(
-                              children: [
-                                Icon(
-                                  method.icon,
-                                  size: 16,
-                                  color: method.color,
-                                ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  paymentDetail.paymentMethodName,
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
-                                    color: isDark
-                                        ? Colors.white
-                                        : AppColors.ink,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              'Total Pembayaran',
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: isDark
-                                    ? AppColors.muted
-                                    : Colors.grey[600],
-                              ),
-                            ),
-                            Text(
-                              _formatPrice(paymentDetail.totalAmount),
-                              style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.primary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+                if (detail.expiredAt != null) const SizedBox(height: 16),
+                if (detail.isVirtualAccount)
+                  PaymentDetailCard(
+                    vaNumber: detail.vaNumber!,
+                    totalAmount: detail.grandTotal,
+                    onCopy: () {
+                      Clipboard.setData(ClipboardData(text: detail.vaNumber!));
+                      _showMessage(context, 'Nomor VA disalin');
+                    },
+                  )
+                else
+                  _buildPaymentCodeCard(context, isDark, detail),
                 const SizedBox(height: 16),
                 PaymentInstructionsWidget(
-                  paymentMethodName: paymentDetail.paymentMethodName,
+                  paymentMethodName: detail.paymentMethodName,
                 ),
                 const SizedBox(height: 16),
-                _buildRincianWidget(context, ref, isDark),
+                _buildRincianWidget(isDark, detail),
                 const SizedBox(height: 24),
               ],
             ),
           ),
-          Container(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-            decoration: BoxDecoration(
-              color: isDark ? AppColors.cardDark : AppColors.surface,
-              border: Border(
-                top: BorderSide(
-                  color: isDark
-                      ? AppColors.muted.withValues(alpha: 0.2)
-                      : AppColors.divider,
-                ),
-              ),
-            ),
-            child: SafeArea(
-              top: false,
-              child: Row(
-                children: [
-                  Expanded(
-                    child: CustomButton(
-                      text: 'Kembali',
-                      variant: CustomButtonVariant.outline,
-                      onPressed: () {
-                        context.pop();
-                        context.pop();
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: CustomButton(
-                      text: 'Cek Status',
-                      onPressed: () {
-                        _showMessage(context, 'Memeriksa status pembayaran...');
-                        // Navigate to orders after successful payment
-                        Future.delayed(const Duration(seconds: 2), () {
-                          if (context.mounted) {
-                            context.go(AppRoutes.orders);
-                          }
-                        });
-                      },
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
+          _buildBottomBar(context, ref, isDark),
         ],
       ),
     );
   }
 
-  Widget _buildRincianWidget(BuildContext context, WidgetRef ref, bool isDark) {
-    final paymentDetail = ref.watch(paymentDetailProvider)!;
+  Widget _buildPaymentCodeCard(
+    BuildContext context,
+    bool isDark,
+    PaymentDetail detail,
+  ) {
+    final code = detail.vaNumber ?? detail.checkoutUrl ?? detail.orderNumber;
 
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.cardDark : AppColors.surface,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Kode Pembayaran',
+            style: TextStyle(
+              fontSize: 12,
+              color: isDark ? AppColors.muted : Colors.grey[600],
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  code,
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1.2,
+                    color: isDark ? Colors.white : AppColors.ink,
+                  ),
+                ),
+              ),
+              InkWell(
+                onTap: () {
+                  Clipboard.setData(ClipboardData(text: code));
+                  _showMessage(context, 'Kode pembayaran disalin');
+                },
+                borderRadius: BorderRadius.circular(8),
+                child: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: const Icon(
+                    Icons.copy_rounded,
+                    size: 20,
+                    color: AppColors.primary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Container(
+            height: 1,
+            color: isDark
+                ? AppColors.muted.withValues(alpha: 0.2)
+                : AppColors.divider,
+          ),
+          const SizedBox(height: 12),
+          _buildMethodRow(isDark, detail),
+          const SizedBox(height: 8),
+          _buildAmountRow(isDark, detail),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMethodRow(bool isDark, PaymentDetail detail) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          'Metode',
+          style: TextStyle(
+            fontSize: 13,
+            color: isDark ? AppColors.muted : Colors.grey[600],
+          ),
+        ),
+        Text(
+          detail.paymentMethodName,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: isDark ? Colors.white : AppColors.ink,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildAmountRow(bool isDark, PaymentDetail detail) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          'Total Pembayaran',
+          style: TextStyle(
+            fontSize: 13,
+            color: isDark ? AppColors.muted : Colors.grey[600],
+          ),
+        ),
+        Text(
+          _formatPrice(detail.grandTotal),
+          style: const TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w800,
+            color: AppColors.primary,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildRincianWidget(bool isDark, PaymentDetail detail) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -304,13 +272,13 @@ class PayPage extends ConsumerWidget {
           const SizedBox(height: 12),
           _buildRow(
             label: 'Subtotal',
-            value: _formatPrice(paymentDetail.amount),
+            value: _formatPrice(detail.subtotal),
             isDark: isDark,
           ),
           const SizedBox(height: 8),
           _buildRow(
-            label: 'Biaya Admin',
-            value: _formatPrice(paymentDetail.adminFee),
+            label: 'Ongkos Kirim',
+            value: _formatPrice(detail.shippingCost),
             isDark: isDark,
           ),
           const SizedBox(height: 12),
@@ -333,7 +301,7 @@ class PayPage extends ConsumerWidget {
                 ),
               ),
               Text(
-                _formatPrice(paymentDetail.totalAmount),
+                _formatPrice(detail.grandTotal),
                 style: const TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w800,
@@ -372,6 +340,75 @@ class PayPage extends ConsumerWidget {
         ),
       ],
     );
+  }
+
+  Widget _buildBottomBar(BuildContext context, WidgetRef ref, bool isDark) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.cardDark : AppColors.surface,
+        border: Border(
+          top: BorderSide(
+            color: isDark
+                ? AppColors.muted.withValues(alpha: 0.2)
+                : AppColors.divider,
+          ),
+        ),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Row(
+          children: [
+            Expanded(
+              child: CustomButton(
+                text: 'Kembali',
+                variant: CustomButtonVariant.outline,
+                onPressed: () {
+                  context.pop();
+                  context.pop();
+                },
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: CustomButton(
+                text: 'Cek Status',
+                onPressed: () => _checkStatus(context, ref),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _checkStatus(BuildContext context, WidgetRef ref) async {
+    ref.invalidate(paymentDetailProvider(paymentId));
+    try {
+      final detail = await ref.read(paymentDetailProvider(paymentId).future);
+      if (!context.mounted) return;
+      if (detail.status == 'paid') {
+        context.go(AppRoutes.orders);
+        return;
+      }
+      _showMessage(context, 'Status: ${_statusLabel(detail.status)}');
+    } catch (_) {
+      if (!context.mounted) return;
+      _showMessage(context, 'Status pembayaran gagal diperiksa.');
+    }
+  }
+
+  String _statusLabel(String status) {
+    switch (status) {
+      case 'paid':
+        return 'Sudah dibayar';
+      case 'expired':
+        return 'Kadaluarsa';
+      case 'failed':
+        return 'Gagal';
+      default:
+        return 'Menunggu pembayaran';
+    }
   }
 
   String _formatPrice(int price) {

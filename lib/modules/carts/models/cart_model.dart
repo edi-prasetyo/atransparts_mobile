@@ -4,33 +4,41 @@ class CartItem {
   final String key;
   final ProductModel product;
   final int quantity;
-  final int? vehicleModelId;
+  final int? variantId;
+  final List<String>? options;
   final int? serverSubtotal;
 
   const CartItem({
     required this.key,
     required this.product,
     required this.quantity,
-    this.vehicleModelId,
+    this.variantId,
+    this.options,
     this.serverSubtotal,
   });
 
   int get subtotal => serverSubtotal ?? product.price * quantity;
 
-  CartItem copyWith({int? quantity}) {
+  CartItem copyWith({
+    int? quantity,
+    int? variantId,
+    List<String>? options,
+  }) {
     return CartItem(
       key: key,
       product: product,
       quantity: quantity ?? this.quantity,
-      vehicleModelId: vehicleModelId,
+      variantId: variantId ?? this.variantId,
+      options: options ?? this.options,
       serverSubtotal: null,
     );
   }
 
   Map<String, dynamic> toGuestJson() => {
-    'sparepart_id': product.id,
+    'product_id': product.id,
     'qty': quantity,
-    'vehicle_model_id': vehicleModelId,
+    if (variantId != null) 'product_variant_id': variantId,
+    if (options != null) 'options': options,
     'local_key': key,
     'product': product.toJson(),
   };
@@ -38,9 +46,9 @@ class CartItem {
   factory CartItem.fromJson(Map<String, dynamic> json) {
     final sparepart =
         _asMap(json['sparepart']) ?? _asMap(json['product']) ?? json;
-    final id = _toInt(json['sparepart_id']) ?? _toInt(sparepart['id']);
+    final id = _toInt(json['product_id']) ?? _toInt(sparepart['id']);
     if (id == null) {
-      throw const FormatException('Cart item is missing sparepart_id.');
+      throw const FormatException('Cart item is missing product_id.');
     }
 
     final quantity = _toInt(json['qty']) ?? _toInt(json['quantity']) ?? 1;
@@ -51,11 +59,22 @@ class CartItem {
         _toInt(json['selling_price']);
     final product = _productFromJson(sparepart, id, quantity, subtotal, unitPrice);
 
+    final rawOptions = json['options'];
+    final List<String>? parsedOptions;
+    if (rawOptions == null) {
+      parsedOptions = null;
+    } else if (rawOptions is List) {
+      parsedOptions = rawOptions.whereType<String>().toList(growable: false);
+    } else {
+      parsedOptions = null;
+    }
+
     return CartItem(
       key: json['key']?.toString() ?? json['local_key']?.toString() ?? 'db:$id',
       product: product,
       quantity: quantity,
-      vehicleModelId: _toInt(json['vehicle_model_id']),
+      variantId: _toInt(json['product_variant_id']),
+      options: parsedOptions,
       serverSubtotal: subtotal,
     );
   }

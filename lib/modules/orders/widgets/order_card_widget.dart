@@ -7,11 +7,7 @@ class OrderCardWidget extends StatelessWidget {
   final OrderModel order;
   final VoidCallback onTap;
 
-  const OrderCardWidget({
-    super.key,
-    required this.order,
-    required this.onTap,
-  });
+  const OrderCardWidget({super.key, required this.order, required this.onTap});
 
   String _formatPrice(int price) {
     final text = price.toString();
@@ -66,7 +62,10 @@ class OrderCardWidget extends StatelessWidget {
                   ),
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: _getStatusColor(order.status).withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(6),
@@ -83,36 +82,48 @@ class OrderCardWidget extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 8),
-            ...order.items.take(3).map(
-              (item) => Padding(
-                padding: const EdgeInsets.symmetric(vertical: 3),
-                child: Row(
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(6),
-                      child: Container(
-                        width: 36,
-                        height: 36,
-                        color: isDark
-                            ? Colors.grey.withValues(alpha: 0.08)
-                            : const Color(0xFFF4F6F8),
-                        child: Image.network(
-                          item.imageUrl,
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) => Center(
-                            child: Icon(
-                              Icons.construction_rounded,
-                              size: 16,
-                              color: AppColors.primary.withValues(alpha: 0.65),
+            if (order.items.isNotEmpty)
+              ...order.items
+                  .take(3)
+                  .map(
+                    (item) => Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 3),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              item.productName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: isDark ? Colors.white : AppColors.ink,
+                              ),
                             ),
                           ),
-                        ),
+                          Text(
+                            '${item.quantity}x',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: isDark
+                                  ? AppColors.muted
+                                  : Colors.grey[600],
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
+                  )
+            else
+              ...order.merchantOrders
+                  .take(3)
+                  .map(
+                    (merchantOrder) => Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 3),
                       child: Text(
-                        item.productName,
+                        merchantOrder.merchantName.isEmpty
+                            ? merchantOrder.merchantOrderNumber
+                            : merchantOrder.merchantName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -121,39 +132,20 @@ class OrderCardWidget extends StatelessWidget {
                         ),
                       ),
                     ),
-                    Text(
-                      '${item.quantity}x',
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: isDark ? AppColors.muted : Colors.grey[600],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            if (order.items.length > 3)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text(
-                  '+${order.items.length - 3} produk lainnya',
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: isDark ? AppColors.muted : Colors.grey[600],
                   ),
-                ),
-              ),
             const SizedBox(height: 8),
             Container(
               height: 1,
-              color: isDark ? AppColors.muted.withValues(alpha: 0.2) : AppColors.divider,
+              color: isDark
+                  ? AppColors.muted.withValues(alpha: 0.2)
+                  : AppColors.divider,
             ),
             const SizedBox(height: 8),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  '${order.items.length} produk',
+                  '${order.items.isNotEmpty ? order.items.length : order.merchantOrders.length} toko',
                   style: TextStyle(
                     fontSize: 11,
                     color: isDark ? AppColors.muted : Colors.grey[600],

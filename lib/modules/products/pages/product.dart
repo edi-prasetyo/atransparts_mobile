@@ -65,8 +65,9 @@ class _ProductPageState extends ConsumerState<ProductPage> {
     });
 
     try {
-      final response =
-          await ref.read(productPageProvider(requestedPage).future);
+      final response = await ref.read(
+        productPageProvider(requestedPage).future,
+      );
       if (!mounted) return;
       setState(() {
         _loadedProducts.addAll(response.data);
@@ -93,7 +94,8 @@ class _ProductPageState extends ConsumerState<ProductPage> {
 
   List<ProductModel> _filterProducts(List<ProductModel> products) {
     return products.where((product) {
-      final matchesSearch = _searchQuery.isEmpty ||
+      final matchesSearch =
+          _searchQuery.isEmpty ||
           product.name.toLowerCase().contains(_searchQuery.toLowerCase()) ||
           product.brandName.toLowerCase().contains(_searchQuery.toLowerCase());
       final matchesCategory =
@@ -176,10 +178,10 @@ class _ProductPageState extends ConsumerState<ProductPage> {
         return Scaffold(
           backgroundColor: isDark ? AppColors.dark : AppColors.background,
           appBar: AppBar(
-            leading: IconButton(
-              onPressed: () => context.pop(),
-              icon: const Icon(Icons.arrow_back_ios_rounded, size: 20),
-            ),
+            // leading: IconButton(
+            //   onPressed: () => context.pop(),
+            //   icon: const Icon(Icons.arrow_back_ios_rounded, size: 20),
+            // ),
             title: const Text(
               'Produk',
               style: TextStyle(fontWeight: FontWeight.w700),
@@ -256,9 +258,7 @@ class _ProductPageState extends ConsumerState<ProductPage> {
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
-                            color: isDark
-                                ? Colors.white
-                                : AppColors.ink,
+                            color: isDark ? Colors.white : AppColors.ink,
                           ),
                         ),
                         const Spacer(),
@@ -316,11 +316,11 @@ class _ProductPageState extends ConsumerState<ProductPage> {
                             itemCount: filteredProducts.length,
                             gridDelegate:
                                 const SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: 2,
-                              mainAxisSpacing: 12,
-                              crossAxisSpacing: 12,
-                              childAspectRatio: 0.68,
-                            ),
+                                  crossAxisCount: 2,
+                                  mainAxisSpacing: 12,
+                                  crossAxisSpacing: 12,
+                                  childAspectRatio: 0.68,
+                                ),
                             itemBuilder: (context, index) {
                               final product = filteredProducts[index];
                               return ProductCardWidget(
@@ -337,8 +337,10 @@ class _ProductPageState extends ConsumerState<ProductPage> {
                                   _showMessage(
                                     added
                                         ? '${product.name} ditambahkan ke keranjang'
-                                        : ref.read(cartProvider).error
-                                            .toString(),
+                                        : ref
+                                              .read(cartProvider)
+                                              .error
+                                              .toString(),
                                   );
                                 },
                               );
@@ -378,9 +380,16 @@ class _ProductPageState extends ConsumerState<ProductPage> {
   }
 
   void _showFilterModal(List<ProductModel> products) {
-    final categories =
-        products.map((p) => p.categoryName).where((c) => c.isNotEmpty).toSet().toList();
-    final brands = products.map((p) => p.brandName).where((b) => b.isNotEmpty).toSet().toList();
+    final categories = products
+        .map((p) => p.categoryName)
+        .where((c) => c.isNotEmpty)
+        .toSet()
+        .toList();
+    final brands = products
+        .map((p) => p.brandName)
+        .where((b) => b.isNotEmpty)
+        .toSet()
+        .toList();
 
     showModalBottomSheet(
       context: context,
@@ -418,8 +427,7 @@ class _ProductPageState extends ConsumerState<ProductPage> {
                           _selectedCategory = selected ? cat : null;
                         });
                       },
-                      selectedColor:
-                          AppColors.primary.withValues(alpha: 0.15),
+                      selectedColor: AppColors.primary.withValues(alpha: 0.15),
                       checkmarkColor: AppColors.primary,
                     );
                   }).toList(),
@@ -443,8 +451,7 @@ class _ProductPageState extends ConsumerState<ProductPage> {
                           _selectedBrand = selected ? brand : null;
                         });
                       },
-                      selectedColor:
-                          AppColors.primary.withValues(alpha: 0.15),
+                      selectedColor: AppColors.primary.withValues(alpha: 0.15),
                       checkmarkColor: AppColors.primary,
                     );
                   }).toList(),

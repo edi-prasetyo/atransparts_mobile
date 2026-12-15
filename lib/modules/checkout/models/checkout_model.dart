@@ -1,6 +1,7 @@
 import '../../profile/models/address_model.dart';
 
 class CheckoutAddress {
+  final int id;
   final String recipientName;
   final String phoneNumber;
   final String address;
@@ -9,6 +10,7 @@ class CheckoutAddress {
   final String postalCode;
 
   CheckoutAddress({
+    required this.id,
     required this.recipientName,
     required this.phoneNumber,
     required this.address,
@@ -19,6 +21,7 @@ class CheckoutAddress {
 
   factory CheckoutAddress.fromJson(Map<String, dynamic> json) {
     return CheckoutAddress(
+      id: json['id'] as int,
       recipientName: json['recipient_name'] as String,
       phoneNumber: json['phone_number'] as String,
       address: json['address'] as String,
@@ -30,6 +33,7 @@ class CheckoutAddress {
 
   factory CheckoutAddress.fromSavedAddress(AddressModel address) {
     return CheckoutAddress(
+      id: address.id,
       recipientName: address.recipientName,
       phoneNumber: address.phone,
       address: address.addressDetail,
@@ -41,6 +45,7 @@ class CheckoutAddress {
 
   Map<String, dynamic> toJson() {
     return {
+      'id': id,
       'recipient_name': recipientName,
       'phone_number': phoneNumber,
       'address': address,
