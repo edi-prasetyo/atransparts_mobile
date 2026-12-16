@@ -62,4 +62,24 @@ void main() {
 
     expect(order.status, OrderStatus.finished);
   });
+
+  test('maps processing order to the processing status', () {
+    final order = OrderModel.fromJson({
+      'id': 8,
+      'order_number': 'ORD-20261217-0008',
+      'status': 'processing',
+      'subtotal': 100000,
+      'shipping_cost': 10000,
+      'grand_total': 110000,
+      'created_at': '2026-12-17T01:00:00.000000Z',
+      'customer_address': {'address_detail': 'Jl. Raya'},
+      'merchant_orders': [],
+      'payments': [
+        {'id': 9, 'status': 'paid'},
+      ],
+    });
+
+    expect(order.status, OrderStatus.processing);
+    expect(order.statusLabel, 'Diproses');
+  });
 }

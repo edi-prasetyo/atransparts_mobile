@@ -1,4 +1,4 @@
-enum OrderStatus { pending, delivered, finished, cancelled }
+enum OrderStatus { pending, processing, delivered, finished, cancelled }
 
 class OrderItem {
   final int productId;
@@ -128,6 +128,8 @@ class OrderModel {
     switch (status) {
       case OrderStatus.pending:
         return 'Menunggu Pembayaran';
+      case OrderStatus.processing:
+        return 'Diproses';
       case OrderStatus.delivered:
         return 'Dalam Pengiriman';
       case OrderStatus.finished:
@@ -207,6 +209,8 @@ class OrderModel {
       case 'pending_payment':
       case 'pending':
         return OrderStatus.pending;
+      case 'processing':
+        return OrderStatus.processing;
       case 'shipped':
       case 'delivered':
       case 'in_transit':

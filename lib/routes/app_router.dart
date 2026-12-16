@@ -313,9 +313,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.pay,
         name: 'pay',
         builder: (context, state) {
-          final paymentId =
+          final orderId =
               int.tryParse(state.uri.queryParameters['id'] ?? '') ?? 0;
-          return PayPage(paymentId: paymentId);
+          return PayPage(orderId: orderId);
         },
       ),
 

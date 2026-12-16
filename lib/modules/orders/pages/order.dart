@@ -24,7 +24,7 @@ class _OrderPageState extends ConsumerState<OrderPage>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 4, vsync: this);
+    _tabController = TabController(length: 5, vsync: this);
   }
 
   @override
@@ -88,6 +88,9 @@ class _OrderPageState extends ConsumerState<OrderPage>
     final pendingOrders = orders
         .where((order) => order.status == OrderStatus.pending)
         .toList();
+    final processingOrders = orders
+        .where((order) => order.status == OrderStatus.processing)
+        .toList();
     final deliveredOrders = orders
         .where((order) => order.status == OrderStatus.delivered)
         .toList();
@@ -99,12 +102,14 @@ class _OrderPageState extends ConsumerState<OrderPage>
         .toList();
     final ordersList = [
       pendingOrders,
+      processingOrders,
       deliveredOrders,
       finishedOrders,
       cancelledOrders,
     ];
     final emptyMessages = [
       'Belum ada pesanan pending',
+      'Belum ada pesanan diproses',
       'Belum ada pesanan dikirim',
       'Belum ada pesanan selesai',
       'Tidak ada pesanan dibatalkan',
@@ -115,6 +120,7 @@ class _OrderPageState extends ConsumerState<OrderPage>
         OrderTabBar(
           tabController: _tabController,
           pendingCount: pendingOrders.length,
+          processingCount: processingOrders.length,
           deliveredCount: deliveredOrders.length,
           finishedCount: finishedOrders.length,
           cancelledCount: cancelledOrders.length,
@@ -122,7 +128,7 @@ class _OrderPageState extends ConsumerState<OrderPage>
         Expanded(
           child: TabBarView(
             controller: _tabController,
-            children: List.generate(4, (index) {
+            children: List.generate(5, (index) {
               final tabOrders = ordersList[index];
               if (tabOrders.isEmpty) {
                 return OrderEmptyWidget(

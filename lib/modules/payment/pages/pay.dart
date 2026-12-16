@@ -13,9 +13,9 @@ import '../widgets/payment_instructions_widget.dart';
 import '../widgets/payment_timer_widget.dart';
 
 class PayPage extends ConsumerWidget {
-  const PayPage({super.key, required this.paymentId});
+  const PayPage({super.key, required this.orderId});
 
-  final int paymentId;
+  final int orderId;
 
   void _showMessage(BuildContext context, String message) {
     ScaffoldMessenger.of(context).showSnackBar(
@@ -26,7 +26,7 @@ class PayPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final detailAsync = ref.watch(paymentDetailProvider(paymentId));
+    final detailAsync = ref.watch(paymentDetailProvider(orderId));
 
     return detailAsync.when(
       loading: () => Scaffold(
@@ -60,7 +60,7 @@ class PayPage extends ConsumerWidget {
                 const SizedBox(height: 16),
                 FilledButton(
                   onPressed: () =>
-                      ref.invalidate(paymentDetailProvider(paymentId)),
+                      ref.invalidate(paymentDetailProvider(orderId)),
                   child: const Text('Coba Lagi'),
                 ),
               ],
@@ -383,9 +383,9 @@ class PayPage extends ConsumerWidget {
   }
 
   Future<void> _checkStatus(BuildContext context, WidgetRef ref) async {
-    ref.invalidate(paymentDetailProvider(paymentId));
+    ref.invalidate(paymentDetailProvider(orderId));
     try {
-      final detail = await ref.read(paymentDetailProvider(paymentId).future);
+      final detail = await ref.read(paymentDetailProvider(orderId).future);
       if (!context.mounted) return;
       if (detail.status == 'paid') {
         context.go(AppRoutes.orders);

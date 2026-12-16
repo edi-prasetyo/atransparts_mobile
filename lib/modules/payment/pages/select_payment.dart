@@ -135,18 +135,18 @@ class SelectPaymentPage extends ConsumerWidget {
           .toList(),
     );
 
-    final paymentId = await ref
+    final orderId = await ref
         .read(orderCreationProvider.notifier)
         .create(request);
     if (!context.mounted) return;
 
-    if (paymentId == null) {
+    if (orderId == null) {
       final error = ref.read(orderCreationProvider).error;
       _showMessage(context, _orderErrorMessage(error));
       return;
     }
 
-    context.push('${AppRoutes.pay}?id=$paymentId');
+    context.push('${AppRoutes.pay}?id=$orderId');
   }
 
   void _showMessage(BuildContext context, String message) {

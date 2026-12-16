@@ -30,6 +30,8 @@ class OrderDetailPage extends ConsumerWidget {
     switch (status) {
       case OrderStatus.pending:
         return AppColors.warning;
+      case OrderStatus.processing:
+        return AppColors.primary;
       case OrderStatus.delivered:
         return AppColors.primary;
       case OrderStatus.finished:
@@ -284,7 +286,7 @@ class OrderDetailPage extends ConsumerWidget {
               text: 'Bayar Sekarang',
               onPressed: order.paymentId == null
                   ? null
-                  : () => context.push('/pay?id=${order.paymentId}'),
+                  : () => context.push('/pay?id=${order.id}'),
             ),
           ],
           if (order.status == OrderStatus.delivered) ...[

@@ -24,6 +24,8 @@ class OrderCardWidget extends StatelessWidget {
     switch (status) {
       case OrderStatus.pending:
         return AppColors.warning;
+      case OrderStatus.processing:
+        return AppColors.primary;
       case OrderStatus.delivered:
         return AppColors.primary;
       case OrderStatus.finished:
